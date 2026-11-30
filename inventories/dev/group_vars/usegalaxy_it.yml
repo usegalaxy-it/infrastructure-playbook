@@ -99,7 +99,7 @@ certbot_share_key_users:
 certbot_well_known_root: /srv/nginx/_well-known_root
 
 # rsync to nfs
-galaxy_nfs_location: "{{ galaxy_data_path }}"
+galaxy_nfs_location: "{{galaxy_share_path }}"
 
 # Nginx
 nginx_servers:

@@ -13,4 +13,4 @@ internal_ca_cn: "usegalaxy-it dev internal CA"
 
 
 
-monitoring_secrets_file: secret_group_vars/monitoring-dev.yml
+stats_secrets_file: secret_group_vars/stats-dev.yml

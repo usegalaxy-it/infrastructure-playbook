@@ -97,7 +97,7 @@ certbot_well_known_root: /srv/nginx/_well-known_root
 #certbot_hostname_override: 'usegalaxy.it' # this variable overrides certbot default hostmane which takes the first in the domain list by default.
 
 # rsync to nfs
-galaxy_nfs_location: "{{ galaxy_data_path }}/share"
+galaxy_nfs_location: "{{galaxy_share_path }}"
 
 # Nginx
 nginx_servers:
