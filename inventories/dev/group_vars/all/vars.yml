@@ -5,7 +5,8 @@ galaxy_public_hostname: usegalaxy-it.ext.cineca.it
 
 
 htcondor_ip_range: '192.168.0.0/24'
-htcondor_network_interface: "eth0"      
+htcondor_network_interface: "eth0"
+htcondor_submit_network_interface: "eth0"
 
 
 internal_ca_dir: /home/ubuntu/usegalaxy-internal-ca/dev
