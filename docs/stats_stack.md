@@ -82,7 +82,7 @@ and Grafana datasource configuration.
 | InfluxDB certificate | `internal_tls` | `internal_tls` |
 | Grafana certificate | `internal_tls` | `usegalaxy-eu.certbot` |
 | Grafana access | control node proxy, port 3443 | public IP and name |
-| Anonymous (read-only) access | off | on |
+| Anonymous (read-only) access | on | on |
 | InfluxDB data disk (`influxdb_data_device`) | `/dev/vdb` | to be checked with `lsblk` (on Proxmox with VirtIO SCSI it is `/dev/sdb`) |
 
 ## Internal CA
@@ -155,6 +155,26 @@ The certificate is signed by the internal CA: browsers warn about it until
 Grafana may fail to load some of its JavaScript files (`ChunkLoadError`):
 import the CA instead.
 
+## Anonymous access
+
+With `grafana_anonymous_enabled: true` (dev and prod) visitors without a login
+see the dashboards with the Viewer role. Two things in the playbooks make this
+work and keep it safe:
+
+- **Organization name.** Anonymous visitors land in the organization named in
+  `grafana_ini['auth.anonymous'].org_name` (`UseGalaxy.it`). A new Grafana only
+  has `Main Org.` (id 1), and with no organization of that name anonymous access
+  fails. The `post_tasks` of `grafana.yml` rename organization 1 through the API,
+  only when the name differs.
+- **Read-only InfluxDB user.** Viewers can query every datasource, not only what
+  the panels show, and the datasources use the `influxdb.grafana` user. The
+  `usegalaxy_eu.influxdbserver` role grants it ALL on every run; the `post_tasks`
+  of `influxdb.yml` revoke WRITE right after, so Grafana can only read. Check
+  with `SHOW GRANTS FOR <grafana user>` (expected: `READ` on all five databases).
+
+Viewers also see the Alerting pages: put alert rules in a folder without the
+Viewer permission.
+
 ## Checks
 
 Telegraf on the VMs:
@@ -226,4 +246,6 @@ datasource, and they must stay the same between dev and prod.
 - [ ] Grafana login method decided (Keycloak, GitHub or local users)
 - [ ] Groups to monitor in the `hosts` line of `telegraf.yml`
 - [ ] Backup of the prod `ca.key` and of the Grafana PostgreSQL
-- [ ] Dashboards saved as JSON in the repo (`files/grafana/dashboards/`)
+- [x] Dashboards saved as JSON in the repo (`files/grafana/dashboards/`): Node Detail and InfluxDB, from [usegalaxy-eu/grafana-dashboards](https://github.com/usegalaxy-eu/grafana-dashboards); more to choose
+- [ ] After the first prod run of `influxdb.yml`: `SHOW GRANTS FOR <grafana user>` gives `READ` only
+- [ ] Jenkins prod job installs the collections from `requirements.yaml` (`grafana.grafana` >= 6.2.0, needed for `grafana_dashboards_dir`)

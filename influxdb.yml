@@ -111,9 +111,8 @@
     - ssh_hardening
 
   post_tasks:
-    # The role grants ALL to the Grafana user on every run; Grafana only needs READ.
-    # Without this, anonymous Grafana viewers can write to InfluxDB through the
-    # datasource proxy (/api/datasources/proxy/.../write).
+    # The role grants ALL to the Grafana user on every run; Grafana only needs READ
+    # (least privilege: the datasources use this user and Grafana is public).
     - name: InfluxDB | Grafana user is read-only
       community.docker.docker_container_exec:
         container: "{{ influxdb_container.name }}"
