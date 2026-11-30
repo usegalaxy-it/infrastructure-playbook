@@ -1,25 +1,30 @@
 ---
-# Certificato TLS firmato dalla CA interna, al posto di certbot,
-# per gli host senza nome pubblico (es. RabbitMQ, InfluxDB).
+# TLS certificate signed by the internal CA, instead of certbot,
+# for hosts that are not reachable from the internet (e.g. RabbitMQ, InfluxDB).
 #
-# Scrive negli stessi percorsi che usava certbot, così nginx e i servizi
-# non vanno riconfigurati:
-#   /etc/ssl/certs/cert.pem             certificato del server
-#   /etc/ssl/certs/fullchain.pem        certificato + CA
-#   /etc/ssl/certs/internal-ca.pem      solo la CA
-#   /etc/ssl/user/privkey-<utente>.pem  chiave, una copia per utente
+# Writes to the same paths certbot used, so nginx and the services
+# need no reconfiguration:
+#   /etc/ssl/certs/cert.pem             server certificate
+#   /etc/ssl/certs/fullchain.pem        certificate + CA
+#   /etc/ssl/certs/internal-ca.pem      CA only
+#   /etc/ssl/user/privkey-<user>.pem    private key, one copy per user
 #
-# Variabili richieste:
-#   internal_ca_dir        cartella della CA sulla macchina di controllo
-#   internal_ca_cn         nome della CA
-#   internal_tls_sans      SAN del certificato (es. ["DNS:nome", "IP:1.2.3.4"])
-#   internal_tls_key_users utenti che devono leggere la chiave
-#                          (es. [nginx, {name: rabbitmq, owner: "999"}])
+# When the certificate or key changes, nginx is reloaded and the containers
+# listed in internal_tls_restart_containers are restarted (see handlers/).
+#
+# Required variables:
+#   internal_ca_dir        CA directory on the Ansible controller
+#   internal_ca_cn         CA common name
+#   internal_tls_sans      certificate SANs (e.g. ["DNS:name", "IP:1.2.3.4"])
+#   internal_tls_key_users users that must read the private key
+#                          (e.g. [nginx, {name: rabbitmq, owner: "999"}])
+# Optional:
+#   internal_tls_restart_containers  containers to restart on change (e.g. [rabbit_hole])
 
 - name: Internal CA | ensure it exists
   ansible.builtin.include_tasks: ca.yml
 
-# ---------- certificato del server ----------
+# ---------- server certificate ----------
 - name: Internal TLS | directories
   ansible.builtin.file:
     path: "{{ item.path }}"
@@ -77,9 +82,9 @@
     - Internal TLS | reload nginx
     - Internal TLS | restart containers
 
-# Ogni elemento è un nome utente (es. nginx) oppure un dizionario
-# {name: rabbitmq, owner: "999"} quando il file deve appartenere a un UID
-# diverso, ad esempio l'utente dentro un container.
+# Each item is a user name (e.g. nginx) or a dict
+# {name: rabbitmq, owner: "999"} when the file must belong to a different
+# UID, e.g. the user inside a container.
 - name: Internal TLS | private key copy for each user
   ansible.builtin.copy:
     src: /etc/ssl/private/internal-tls.key

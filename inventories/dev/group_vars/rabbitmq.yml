@@ -48,7 +48,7 @@ nginx_ssl_role: internal_tls
 nginx_conf_ssl_certificate: /etc/ssl/certs/fullchain.pem
 nginx_conf_ssl_certificate_key: /etc/ssl/user/privkey-nginx.pem
 
-### per il certificato locale su dev
+### for the internal certificate in dev
 internal_tls_sans:
   - "DNS:{{ inventory_hostname }}"
   - "IP:{{ ansible_host }}"

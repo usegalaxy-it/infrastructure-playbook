@@ -1,49 +1,50 @@
-# Reverse proxy, certificati e CA interna (dev)
+# Reverse proxy, certificates and internal CA (dev)
 
-Questo documento descrive come l'ambiente di sviluppo è esposto su internet con
-un solo IP pubblico, come sono gestiti i certificati e come comunicano i servizi
-interni.
+This document describes how the development environment is exposed to the
+internet through a single public IP, how certificates are managed and how the
+internal services talk to each other.
 
-## Architettura
+## Architecture
 
-Nella cloud CINECA c'è **un solo floating IP**, assegnato alla macchina di
-controllo (`control-galaxy`). Su quella macchina gira un reverse proxy nginx che
-inoltra il traffico alle VM interne.
+The CINECA cloud provides **a single floating IP**, assigned to the control node
+(`control-galaxy`). An nginx reverse proxy running on that machine forwards the
+traffic to the internal VMs.
 
 ```
-internet → control-galaxy (131.175.80.230, nginx "stream", solo TCP)
-             :80   → Galaxy:80     certbot + redirect https
-             :443  → Galaxy:443    Galaxy
-             (5671 e 9443 predisposte ma chiuse)
+internet → control-galaxy (131.175.80.230, nginx "stream", TCP only)
+             :80    → Galaxy:80     certbot + redirect to https
+             :443   → Galaxy:443    Galaxy
+             :3443  → Grafana:443   Grafana (dev only)
+             (5671 and 9443 prepared but closed)
 
-rete privata 192.168.0.0/24
-  Galaxy   192.168.0.30  ──TLS 5671──▶  RabbitMQ 192.168.0.113
-  Celery   192.168.0.126 ──TLS 5671──▶  RabbitMQ
-  HTCondor CM 192.168.0.143, exec, NFS 192.168.0.219, database, ...
+private network 192.168.0.0/24
+  Galaxy   ──TLS 5671──▶  RabbitMQ
+  Celery   ──TLS 5671──▶  RabbitMQ
+  HTCondor CM, exec nodes, NFS, database, ...
 ```
 
-Il proxy lavora a livello **TCP** (modulo `stream` di nginx): non decifra il
-traffico e non contiene certificati. Il TLS viene gestito dalle VM che servono
-i servizi.
+The proxy works at the **TCP** level (nginx `stream` module): it does not decrypt
+the traffic and holds no certificates. TLS is handled by the VMs that serve the
+services.
 
-## Il proxy
+## The proxy
 
-File:
+Files:
 
-- `proxy.yml`: il playbook;
-- `templates/proxy/nginx.conf.j2`: la configurazione completa di nginx;
-- `inventories/dev/group_vars/proxy.yml`: le porte da inoltrare.
+- `proxy.yml`: the playbook;
+- `templates/proxy/nginx.conf.j2`: the full nginx configuration;
+- `inventories/dev/group_vars/proxy.yml`: the ports to forward.
 
-La macchina di controllo è nel gruppo `proxy` dell'inventory, con
+The control node is in the `proxy` group of the inventory, with
 `ansible_connection=local`.
 
-Le porte si configurano solo con la lista `proxy_streams`:
+Ports are configured only through the `proxy_streams` list:
 
 ```yaml
 proxy_streams:
   - name: galaxy_http
     listen: 80
-    backend_group: usegalaxy_it    # si usa il primo host del gruppo
+    backend_group: usegalaxy_it    # the first host of the group is used
     backend_port: 80
   - name: galaxy_https
     listen: 443
@@ -51,77 +52,78 @@ proxy_streams:
     backend_port: 443
 ```
 
-Per aggiungere un servizio basta un nuovo elemento della lista e rilanciare
-`ansible-playbook proxy.yml`. Gli IP dei backend vengono dall'inventory.
+To add a service, add an item to the list and run `ansible-playbook proxy.yml`
+again. Backend IPs come from the inventory.
 
-Note:
+Notes:
 
-- il playbook funziona sia su Ubuntu (macchina di controllo) sia su RHEL/Alma;
-- il template sostituisce tutto `/etc/nginx/nginx.conf` e **non** contiene un
-  blocco `http`: su quella macchina nginx fa solo da proxy TCP;
-- `proxy_timeout 1h` evita che connessioni lunghe (websocket, AMQP) vengano chiuse;
-- il log per connessione è in `/var/log/nginx/stream_access.log`
-  (`200` = ok, `502` = backend irraggiungibile).
+- the playbook works on both Ubuntu (control node) and RHEL/Alma;
+- the template replaces the whole `/etc/nginx/nginx.conf` and does **not** contain
+  an `http` block: on that machine nginx is only a TCP proxy;
+- `proxy_timeout 1h` keeps long-lived connections (websocket, AMQP) open;
+- the per-connection log is `/var/log/nginx/stream_access.log`
+  (`200` = ok, `502` = backend unreachable).
 
-Security group: alla macchina di controllo è associato `public-web`
-(80, 443, 8080). La 8080 non è usata.
+Security groups on the control node: `public-web` (80, 443, 8080; 8080 is not
+used) and `grafana-dev` (3443).
 
-## Certificati
+## Certificates
 
-| Dove | Certificato | Chi lo gestisce |
+| Where | Certificate | Managed by |
 |---|---|---|
-| Galaxy (443, pubblico) | Let's Encrypt | `usegalaxy-eu.certbot` sulla VM di Galaxy |
-| RabbitMQ (5671 e pagina di gestione) | firmato dalla **CA interna** | ruolo `internal_tls` |
+| Galaxy (443, public) | Let's Encrypt | `usegalaxy-eu.certbot` on the Galaxy VM |
+| RabbitMQ (5671 and management page) | signed by the **internal CA** | `internal_tls` role |
+| InfluxDB (8086), Grafana (dev) | signed by the **internal CA** | `internal_tls` role |
 
-### Certificato pubblico di Galaxy
+### Galaxy public certificate
 
-- Il nome pubblico è la variabile `galaxy_public_hostname`.
-- Finché CINECA non assegna il nome definitivo si usa `131-175-80-230.sslip.io`,
-  un nome DNS pubblico che risolve nell'IP indicato nel nome stesso.
-- `certbot_domains` deve contenere **solo** il nome pubblico (Let's Encrypt
-  rifiuta i nomi interni):
+- The public name is the `galaxy_public_hostname` variable. In dev it is
+  `usegalaxy-it.ext.cineca.it` (a CNAME of `fip-131-175-80-230.gaia.cineca.it`).
+- `certbot_domains` must contain **only** the public name (Let's Encrypt rejects
+  internal names):
   ```yaml
   certbot_domains:
     - "{{ galaxy_public_hostname }}"
   ```
-- nginx usa sempre `/etc/ssl/certs/fullchain.pem`; lo script post-renewal di
-  certbot ci copia il certificato di `certbot_domains[0]`.
+- nginx always uses `/etc/ssl/certs/fullchain.pem`; certbot's post-renewal script
+  copies the certificate of `certbot_domains[0]` there.
 
-**Quando arriva il nome definitivo:**
+**When the public name changes:**
 
-1. creare il record DNS verso il floating IP e verificarlo con `dig +short <nome>`;
-2. cambiare `galaxy_public_hostname`;
-3. rilanciare il playbook di Galaxy;
-4. aggiornare i redirect URI del client Galaxy in Keycloak;
-5. cancellare il vecchio certificato: `certbot delete --cert-name 131-175-80-230.sslip.io`.
+1. create the DNS record pointing to the floating IP and check it with `dig +short <name>`;
+2. change `galaxy_public_hostname`;
+3. run the Galaxy playbook again (and `grafana.yml`, whose dev URL and
+   certificate depend on the same name);
+4. update the redirect URIs of the Galaxy client in Keycloak;
+5. delete the old certificate: `certbot delete --cert-name <old-name>`.
 
-### CA interna
+### Internal CA
 
-RabbitMQ non ha un nome pubblico, quindi Let's Encrypt non può rilasciargli un
-certificato. Per il traffico interno si usa una piccola CA gestita con Ansible.
+RabbitMQ is not reachable from the internet, so Let's Encrypt cannot issue a
+certificate for it. Internal traffic uses a small CA managed with Ansible.
 
-- La CA sta sulla macchina di controllo in `internal_ca_dir`
-  (`/root/usegalaxy-internal-ca/dev/`): `ca.key` (segreta) e `ca.crt` (pubblica).
-- **Fare il backup di `ca.key`.** Senza, per rinnovare va rigenerata la CA e
-  ridistribuita a tutti i client.
-- La CA vale 10 anni, i certificati dei server 2 anni: per rinnovarli basta
-  rilanciare il playbook.
+- The CA lives on the control node in `internal_ca_dir`
+  (`/home/ubuntu/usegalaxy-internal-ca/dev/`): `ca.key` (secret) and `ca.crt` (public).
+- **Back up `ca.key`.** Without it, renewing means generating a new CA and
+  distributing it to every client again.
+- The CA is valid for 10 years, server certificates for 2 years: running the
+  playbook again renews them.
 
-#### Ruolo `internal_tls`
+#### The `internal_tls` role
 
-`roles-local/internal_tls/` genera la chiave **sulla VM** (non lascia mai la macchina),
-la fa firmare dalla CA sulla macchina di controllo e installa i file **negli stessi
-percorsi che usava certbot**:
+`roles_dev/internal_tls/` generates the key **on the VM** (it never leaves the
+machine), has it signed by the CA on the control node and installs the files
+**in the same paths certbot used**:
 
-| File | Uso |
+| File | Used by |
 |---|---|
-| `/etc/ssl/certs/cert.pem` | certificato del server (RabbitMQ) |
-| `/etc/ssl/certs/fullchain.pem` | certificato + CA (nginx, RabbitMQ `cacertfile`) |
-| `/etc/ssl/certs/internal-ca.pem` | solo la CA |
-| `/etc/ssl/user/privkey-<utente>.pem` | chiave, una copia per ogni utente |
+| `/etc/ssl/certs/cert.pem` | server certificate (RabbitMQ) |
+| `/etc/ssl/certs/fullchain.pem` | certificate + CA (nginx, RabbitMQ `cacertfile`, InfluxDB) |
+| `/etc/ssl/certs/internal-ca.pem` | CA only |
+| `/etc/ssl/user/privkey-<user>.pem` | private key, one copy per user |
 
-Il ruolo **non** si chiama dal playbook: è agganciato al ruolo
-`galaxyproject.nginx` al posto di certbot.
+The role is **not** called from the playbook: it is hooked into the
+`galaxyproject.nginx` role in place of certbot.
 
 ```yaml
 # inventories/dev/group_vars/rabbitmq.yml
@@ -131,66 +133,75 @@ internal_tls_sans:
   - "IP:{{ ansible_host }}"
 internal_tls_key_users:
   - nginx
-  - { name: rabbitmq, owner: "999" }   # UID di rabbitmq dentro il container
+  - { name: rabbitmq, owner: "999" }   # rabbitmq UID inside the container
+internal_tls_restart_containers: [rabbit_hole]
 ```
 
-Perché `nginx_ssl_role`: quando ci sono server HTTPS (`nginx_ssl_servers`),
-`galaxyproject.nginx` esegue il ruolo indicato in `nginx_ssl_role` per procurarsi
-i certificati. Se la variabile non è definita prova invece a copiarli dal repo
-(`files/ssl/`), e fallisce.
+Why `nginx_ssl_role`: when HTTPS servers are defined (`nginx_ssl_servers`),
+`galaxyproject.nginx` runs the role named in `nginx_ssl_role` to obtain the
+certificates. If the variable is not defined it tries to copy them from the repo
+(`files/ssl/`) instead, and fails.
 
-`owner: "999"`: RabbitMQ gira in un container il cui utente ha UID 999, diverso
-dall'utente `rabbitmq` dell'host (UID 1999). La chiave deve appartenere all'UID
-del container, altrimenti RabbitMQ non parte
+`owner: "999"`: RabbitMQ runs in a container whose user has UID 999, different
+from the host `rabbitmq` user (UID 1999). The key must belong to the container
+UID, otherwise RabbitMQ does not start
 (`ssl_options.keyfile invalid ... cannot be read`).
 
-Le variabili `internal_ca_dir` e `internal_ca_cn` stanno in
+When the certificate or key changes, the role reloads nginx (if it is running)
+and restarts the containers listed in `internal_tls_restart_containers`: nginx,
+RabbitMQ and InfluxDB read certificates only at startup.
+
+The `internal_ca_dir` and `internal_ca_cn` variables are in
 `inventories/dev/group_vars/all/vars.yml`.
 
-#### Client: fidarsi della CA
+#### Clients: trusting the CA
 
-Chi si collega a RabbitMQ deve fidarsi della CA. `trust_internal_ca.yml` copia
-`ca.crt` in `/etc/pki/ca-trust/source/anchors/` ed esegue `update-ca-trust`.
+Clients connecting to RabbitMQ must trust the CA. `trust_internal_ca.yml` copies
+`ca.crt` into the system trust store and updates it (`update-ca-trust` on RHEL,
+`update-ca-certificates` on Debian/Ubuntu). It also creates the CA if it does not
+exist yet.
 
-Va incluso nei **`pre_tasks`** (non nei `post_tasks`) dei playbook dei client:
-Galaxy deve fidarsi della CA prima che i suoi servizi partano, altrimenti
-l'handler `Restart Galaxy` resta bloccato in attesa di un gunicorn che non parte.
+It must be included in the **`pre_tasks`** (not the `post_tasks`) of the client
+playbooks: Galaxy must trust the CA before its services start, otherwise the
+`Restart Galaxy` handler hangs waiting for a gunicorn that never comes up.
 
 ```yaml
   pre_tasks:
     - name: Trust internal CA
       ansible.builtin.include_tasks: trust_internal_ca.yml
+      when: internal_ca_dir is defined
 ```
 
-Oggi è incluso in: `usegalaxy_it_dev.yml`, `celerycluster_dev.yml`,
-`prepare_node.yml`.
+It is currently included in: `usegalaxy_it_dev.yml`, `celerycluster_dev.yml`,
+`prepare_node_dev.yml`, `telegraf.yml`. `trust_ca.yml` runs it on every host of the
+inventory.
 
 ## RabbitMQ
 
-- Ascolta **solo** in TLS sulla 5671 (`listeners: tcp: none`).
-- Galaxy, Celery e Flower si collegano con URL `...:5671/...?ssl=1`.
-- La libreria usata da Galaxy (`py-amqp`) verifica che il certificato sia firmato
-  da una CA fidata, ma **non** controlla il nome.
-- `rabbitmq_dev.yml`: certbot rimosso, utenti `rabbitmq` (UID 1999) e `nginx`
-  creati nei `pre_tasks` prima dei ruoli, `initscripts-service` installato
-  (serve a `os_hardening` per riavviare auditd).
-- Su rabbit, nginx serve la **pagina di gestione** di RabbitMQ (443 → 15672),
-  non il traffico AMQP.
+- Listens **only** with TLS on 5671 (`listeners: tcp: none`).
+- Galaxy, Celery and Flower connect with `...:5671/...?ssl=1` URLs.
+- The library used by Galaxy (`py-amqp`) checks that the certificate is signed by
+  a trusted CA, but does **not** check the name.
+- `rabbitmq_dev.yml`: certbot removed, `rabbitmq` (UID 1999) and `nginx` users
+  created in the `pre_tasks` before the roles, `initscripts-service` installed
+  (needed by `os_hardening` to restart auditd).
+- On the RabbitMQ VM, nginx serves the RabbitMQ **management page**
+  (443 → 15672), not the AMQP traffic.
 
-Il nome dell'host di rabbit nell'inventory è ancora quello del vecchio setup
-(`rabbitmq-usegalaxy-it...`). `rabbitmq_url` deve corrispondere a uno dei SAN
-del certificato (nome dell'inventory o IP).
+The RabbitMQ host name in the inventory is still the one from the old setup
+(`rabbitmq-usegalaxy-it...`). `rabbitmq_url` must match one of the certificate
+SANs (inventory name or IP).
 
-## Galaxy: note legate al proxy
+## Galaxy: proxy-related notes
 
-- **Hook di tusd.** tusd riceve gli upload e poi avvisa Galaxy tramite un hook
-  HTTPS. L'URL usa il nome pubblico:
+- **tusd hook.** tusd receives the uploads and then notifies Galaxy through an
+  HTTPS hook. The URL uses the public name:
   ```yaml
   - "-hooks-http=https://{{ galaxy_public_hostname }}/api/upload/hooks"
   ```
-- **`/etc/hosts` sulla VM di Galaxy.** Il nome pubblico viene risolto localmente,
-  così le chiamate che Galaxy fa a se stessa (es. gli hook di tusd) non escono su
-  internet per rientrare dal proxy, e il certificato resta valido:
+- **`/etc/hosts` on the Galaxy VM.** The public name is resolved locally, so the
+  calls Galaxy makes to itself (e.g. the tusd hooks) do not go out to the
+  internet and back in through the proxy, and the certificate stays valid:
   ```yaml
   - name: Resolve public hostname locally (tusd hooks)
     ansible.builtin.lineinfile:
@@ -198,13 +209,13 @@ del certificato (nome dell'inventory o IP).
       line: "127.0.0.1 {{ galaxy_public_hostname }}"
   ```
 
-## Lavori aperti
+## Open work
 
-- Pagina di gestione di RabbitMQ su `https://<nome>:9443`, servita dall'nginx di
-  Galaxy (che ha il certificato pubblico) e inoltrata a rabbit.
-- Flower sotto `https://<nome>/flower` tramite l'nginx di Galaxy.
-- Keycloak sotto `https://<nome>/auth`.
-- **RabbitMQ in prod**: oggi Galaxy e RabbitMQ si parlano in chiaro (AMQP senza
-  TLS) sulla rete privata di CNR. Da portare a TLS con la CA interna di prod, come
-  è già in dev (`nginx_ssl_role: internal_tls` sul gruppo `rabbitmq`, CA nel trust
-  store dei client con `trust_ca.yml`).
+- RabbitMQ management page on `https://<name>:9443`, served by the Galaxy nginx
+  (which has the public certificate) and forwarded to RabbitMQ.
+- Flower under `https://<name>/flower` through the Galaxy nginx.
+- Keycloak under `https://<name>/auth`.
+- **RabbitMQ in prod**: Galaxy and RabbitMQ currently talk in plain text (AMQP
+  without TLS) on the CNR private network. To be moved to TLS with the prod
+  internal CA, as already done in dev (`nginx_ssl_role: internal_tls` on the
+  `rabbitmq` group, CA in the clients' trust store with `trust_ca.yml`).

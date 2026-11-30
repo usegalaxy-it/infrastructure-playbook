@@ -1,13 +1,13 @@
 ---
-# Installa la CA interna tra le CA di sistema, così i client
-# (Galaxy, Celery, Telegraf, Grafana, Pulsar...) si fidano dei certificati che firma.
+# Adds the internal CA to the system trust store, so that clients
+# (Galaxy, Celery, Telegraf, Grafana, Pulsar...) trust the certificates it signs.
 #
-# Prima si assicura che la CA esista (la crea sulla control se manca),
-# così può essere la primissima operazione su un ambiente nuovo.
+# It first makes sure the CA exists (creating it on the Ansible controller if missing),
+# so it can be the very first step on a new environment.
 #
-# Funziona su RHEL (Alma/Rocky) e su Debian/Ubuntu.
-# Registra internal_ca_trust: chi include questo file può reagire
-# se la CA è stata appena installata (es. riavviare Telegraf).
+# Works on RHEL (Alma/Rocky) and on Debian/Ubuntu.
+# Registers internal_ca_trust: whoever includes this file can react
+# when the CA has just been installed (e.g. restart Telegraf).
 
 - name: Internal CA | ensure it exists
   ansible.builtin.include_role:

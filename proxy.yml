@@ -1,7 +1,7 @@
 ---
-# Edge reverse proxy sulla macchina di controllo (floating IP).
-# Solo TCP passthrough (nginx stream): TLS e certificati restano sui backend.
-# Funziona sia su Debian/Ubuntu sia su RHEL/Alma.
+# Edge reverse proxy on the control node (floating IP).
+# TCP passthrough only (nginx stream): TLS and certificates stay on the backends.
+# Works on both Debian/Ubuntu and RHEL/Alma.
 - name: Edge reverse proxy (TCP passthrough)
   hosts: proxy
   become: true

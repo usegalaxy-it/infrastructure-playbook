@@ -1,13 +1,13 @@
 ---
-# Distribuisce la CA interna a tutti gli host dell'inventory
-# (la crea sulla control se non esiste ancora).
+# Distributes the internal CA to every host in the inventory
+# (creates it on the Ansible controller if it does not exist yet).
 #
-#   ansible-playbook trust_ca.yml                 # tutti
-#   ansible-playbook trust_ca.yml --limit grafana # uno solo
+#   ansible-playbook trust_ca.yml                 # all hosts
+#   ansible-playbook trust_ca.yml --limit grafana # a single group/host
 #
-# Non fa nulla dove internal_ca_dir non è definita (es. un ambiente senza CA interna).
-# Se la CA viene installata ora su un host dove Telegraf gira già,
-# lo riavvia: Telegraf legge le CA fidate solo all'avvio.
+# Does nothing where internal_ca_dir is not defined (e.g. an environment without an internal CA).
+# If the CA is installed now on a host where Telegraf is already running,
+# Telegraf is restarted: it reads the trusted CAs only at startup.
 
 - name: Trust internal CA everywhere
   hosts: all

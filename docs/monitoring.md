@@ -1,60 +1,61 @@
 # Monitoring: Telegraf, InfluxDB, Grafana
 
-Questo documento descrive lo stack di monitoring di usegalaxy.it, come è
-organizzato nel repo e cosa serve per portarlo dal dev (CINECA, OpenStack)
-alla prod (CNR, Proxmox).
+This document describes the usegalaxy.it monitoring stack, how it is organised
+in the repo and what is needed to move it from dev (CINECA, OpenStack) to prod
+(CNR, Proxmox).
 
-## Architettura
+## Architecture
 
 ```
- VM monitorate                 InfluxDB                     Grafana
- (Galaxy, DB, HTCondor, ...)   (dev: privato, prod: VPN)    (pubblico)
+ Monitored VMs                 InfluxDB                     Grafana
+ (Galaxy, DB, HTCondor, ...)   (dev: private, prod: VPN)    (public)
 
  Telegraf ── HTTPS :8086 ───▶  influxdb:1.8 (Docker)  ◀── HTTPS :8086 ──  Grafana
-   metriche di sistema         database "galaxy", ...                    + PostgreSQL locale
-   statsd di Galaxy                                                       + nginx (443)
+   system metrics              "galaxy" database, ...                    + local PostgreSQL
+   Galaxy statsd                                                          + nginx (443)
 ```
 
-- **Telegraf** gira su ogni VM monitorata e scrive ogni 10 s nel database
-  `galaxy` di InfluxDB. Ogni punto ha il tag `host` con il nome dell'host
-  nell'inventory: è così che in Grafana si distinguono le macchine.
-- **InfluxDB 1.8** gira in un container Docker, con i dati su un disco dedicato
-  montato su `/data`. È raggiungibile solo dalla rete interna (dev) o dalla VPN
-  (prod, come RabbitMQ): il suo certificato TLS è firmato dalla **CA interna**.
-- **Grafana** gira come pacchetto di sistema (servizio `grafana-server`), ascolta
-  solo su `127.0.0.1:3000` e sta dietro nginx. Il suo database (utenti,
-  dashboard, alert) è un PostgreSQL locale sulla stessa VM.
+- **Telegraf** runs on every monitored VM and writes to the InfluxDB `galaxy`
+  database every 10 s. Each point carries a `host` tag with the inventory host
+  name: this is how machines are told apart in Grafana.
+- **InfluxDB 1.8** runs in a Docker container, with its data on a dedicated disk
+  mounted on `/data`. It is reachable only from the internal network (dev) or
+  through the VPN (prod, like RabbitMQ): its TLS certificate is signed by the
+  **internal CA**.
+- **Grafana** runs as a system package (`grafana-server` service), listens only on
+  `127.0.0.1:3000` and sits behind nginx. Its database (users, dashboards,
+  alerts) is a local PostgreSQL on the same VM.
 
-## Playbook e file
+## Playbooks and files
 
-| File | Cosa fa |
+| File | What it does |
 |---|---|
-| `trust_ca.yml` | Crea la CA interna sulla macchina che lancia Ansible (se manca) e la installa nel trust store di tutti gli host. Su host con Telegraf già attivo lo riavvia. |
-| `trust_internal_ca.yml` | Task incluso dagli altri playbook: stessa cosa su un singolo host. Funziona su RHEL e su Debian/Ubuntu. |
-| `roles-local/internal_tls/` | Ruolo che firma con la CA interna il certificato di un servizio. `tasks/ca.yml` contiene solo la creazione della CA. |
-| `influxdb.yml` | VM InfluxDB: disco dati, Docker, nginx, container InfluxDB, Telegraf, hardening. |
-| `telegraf.yml` | Telegraf sulle VM monitorate. La riga `hosts` decide quali. |
-| `grafana.yml` | VM Grafana: PostgreSQL, nginx, Grafana, hardening. |
+| `trust_ca.yml` | Creates the internal CA on the machine running Ansible (if missing) and installs it in the trust store of every host. Restarts Telegraf where it is already running. |
+| `trust_internal_ca.yml` | Task file included by the other playbooks: the same thing on a single host. Works on RHEL and on Debian/Ubuntu. |
+| `roles_dev/internal_tls/` | Role that signs a service certificate with the internal CA. `tasks/ca.yml` only creates the CA. |
+| `influxdb.yml` | InfluxDB VM: data disk, Docker, nginx, InfluxDB container, Telegraf, hardening. |
+| `telegraf.yml` | Telegraf on the monitored VMs. The `hosts` line decides which ones. |
+| `grafana.yml` | Grafana VM: PostgreSQL, nginx, Grafana, hardening. |
 
-I playbook sono **uguali per dev e prod**. Tutto quello che cambia sta
-nell'inventory (`inventories/<env>/`) e nei segreti.
+The playbooks are **the same for dev and prod**. Everything that changes lives
+in the inventory (`inventories/<env>/`) and in the secrets.
 
-## Dove stanno le variabili
+## Where the variables live
 
-| Cosa | File |
+| What | File |
 |---|---|
-| Percorso della CA interna e file dei segreti | `inventories/<env>/group_vars/all/vars.yml` (`internal_ca_dir`, `internal_ca_cn`, `monitoring_secrets_file`) |
-| Segreti del monitoring | `secret_group_vars/monitoring-<env>.yml` (vault) |
+| Internal CA path and secrets file | `inventories/<env>/group_vars/all/vars.yml` (`internal_ca_dir`, `internal_ca_cn`, `stats_secrets_file`) |
+| Monitoring secrets | `secret_group_vars/stats-<env>.yml` (vault; `stats-main.yml` in prod) |
 | InfluxDB | `inventories/<env>/group_vars/influxdb.yml` |
 | Grafana | `inventories/<env>/group_vars/grafana.yml` |
-| Configurazione comune di Telegraf (output, plugin di sistema) | `group_vars/all/all.yml` |
-| Plugin Telegraf in più per un gruppo | `telegraf_plugins_extra` nei `group_vars` di quel gruppo (es. statsd in `usegalaxy_it.yml`) |
+| Common Telegraf configuration (output, system plugins) | `group_vars/all/all.yml` |
+| Extra Telegraf plugins for a group | `telegraf_plugins_extra` in that group's `group_vars` (e.g. statsd in `usegalaxy_it.yml`) |
 
-Struttura del file dei segreti:
+Secrets file layout:
 
 ```yaml
 influxdb:
-  url: <IP o nome di InfluxDB, senza porta>
+  url: <InfluxDB IP or name, without port>
   admin:   { username: admin,    password: ... }
   grafana: { username: grafana,  password: ... }
   node:    { username: telegraf, password: ... }
@@ -64,72 +65,75 @@ grafana_secrets:
   admin_password: ...
   secret_key: ...        # openssl rand -hex 32
   db_password: ...
-  # solo se si usa il login GitHub:
+  # only if GitHub login is used:
   # github_client_id: ...
   # github_client_secret: ...
 ```
 
-`influxdb.url` va scritto **senza porta**: il ruolo di InfluxDB lo usa anche come
-`-host` del client `influx`. La porta `:8086` viene aggiunta nella configurazione
-di Telegraf e delle datasource di Grafana.
+`influxdb.url` must be written **without a port**: the InfluxDB role also uses it
+as the `-host` of the `influx` client. The `:8086` port is added in the Telegraf
+and Grafana datasource configuration.
 
-### Differenze tra dev e prod
+### Differences between dev and prod
 
 | | dev | prod |
 |---|---|---|
-| Rete di InfluxDB | rete privata | IP pubblico, accessibile solo via VPN (come RabbitMQ) |
-| Certificato InfluxDB | `internal_tls` | `internal_tls` |
-| Certificato Grafana | `internal_tls` | `usegalaxy-eu.certbot` |
-| Accesso a Grafana | proxy della control, porta 3443 | IP e nome pubblici |
-| Accesso anonimo (sola lettura) | spento | acceso |
-| Disco dati InfluxDB (`influxdb_data_device`) | `/dev/vdb` | da verificare con `lsblk` (su Proxmox con VirtIO SCSI è `/dev/sdb`) |
+| InfluxDB network | private network | public IP, reachable only through the VPN (like RabbitMQ) |
+| InfluxDB certificate | `internal_tls` | `internal_tls` |
+| Grafana certificate | `internal_tls` | `usegalaxy-eu.certbot` |
+| Grafana access | control node proxy, port 3443 | public IP and name |
+| Anonymous (read-only) access | off | on |
+| InfluxDB data disk (`influxdb_data_device`) | `/dev/vdb` | to be checked with `lsblk` (on Proxmox with VirtIO SCSI it is `/dev/sdb`) |
 
-## CA interna
+## Internal CA
 
-La CA serve per i servizi che **non sono raggiungibili da internet** (rete
-privata o solo VPN), e quindi non possono ottenere un certificato Let's Encrypt
-con la validazione HTTP: oggi InfluxDB, e in dev anche RabbitMQ e Grafana.
+The CA is needed for services that are **not reachable from the internet**
+(private network or VPN only), and therefore cannot get a Let's Encrypt
+certificate through HTTP validation: InfluxDB today, and in dev also RabbitMQ and
+Grafana.
 
-- I file `ca.key` e `ca.crt` stanno in `internal_ca_dir`, sulla macchina che
-  lancia Ansible (in dev la control, in prod il nodo Jenkins di prod).
-- Viene creata **da sola** la prima volta che gira `trust_ca.yml`,
-  `prepare_node.yml` o un playbook che usa `internal_tls`.
-- **Una CA per ambiente**: quella di dev non va usata in prod.
-- `ca.key` è un segreto: va tenuto fuori dal repo, con permessi `0600`, e ne va
-  fatto un backup.
-- Chi deve fidarsi della CA: tutte le VM con Telegraf e la VM di Grafana. Il
-  trust store di sistema si somma alle CA pubbliche, quindi gli stessi client
-  continuano ad accettare i certificati Let's Encrypt.
-- I client che girano dentro un container non vedono il trust store dell'host:
-  se devono parlare con un servizio interno, la CA va montata nel container.
+- `ca.key` and `ca.crt` live in `internal_ca_dir`, on the machine running Ansible
+  (in dev the control node, in prod the prod Jenkins node).
+- It is created **automatically** the first time `trust_ca.yml`,
+  `prepare_node_dev.yml` or a playbook using `internal_tls` runs.
+- **One CA per environment**: the dev CA must not be used in prod.
+- `ca.key` is a secret: keep it out of the repo, with `0600` permissions, and back
+  it up.
+- Who must trust the CA: every VM running Telegraf and the Grafana VM. The system
+  trust store adds to the public CAs, so the same clients keep accepting Let's
+  Encrypt certificates.
+- Clients running inside a container do not see the host trust store: if they
+  must talk to an internal service, the CA has to be mounted into the container.
+- When a certificate changes, `internal_tls` reloads nginx and restarts the
+  containers listed in `internal_tls_restart_containers` (e.g. `influxdb_server`).
 
-## Ordine di deploy
+## Deployment order
 
 ### dev
 
-1. `prepare_node.yml --limit <nuove VM>` (installa anche la CA)
+1. `prepare_node_dev.yml --limit <new VMs>` (also installs the CA)
 2. `influxdb.yml`
 3. `telegraf.yml`
 4. `grafana.yml`
-5. `proxy.yml`, per esporre Grafana sulla 3443 della control
+5. `proxy.yml`, to expose Grafana on port 3443 of the control node
 
 ### prod
 
-> **In prod non si lancia `prepare_node.yml`.** È pensato per le VM cloud del
-> dev (remap dell'utente `galaxy`, autofs): su CNR farebbe danni.
+> **Do not run `prepare_node_dev.yml` in prod.** It is meant for the dev cloud VMs
+> (`galaxy` user remap, autofs): on CNR it would cause damage.
 
 1. `trust_ca.yml -i inventories/prod`
 2. `influxdb.yml -i inventories/prod`
 3. `telegraf.yml -i inventories/prod`
 4. `grafana.yml -i inventories/prod`
 
-`influxdb.yml` e `grafana.yml` installano da soli le dipendenze che servono,
-e `telegraf.yml` installa la CA nei suoi pre_tasks.
+`influxdb.yml` and `grafana.yml` install the dependencies they need by themselves,
+and `telegraf.yml` installs the CA in its pre_tasks.
 
-## Accesso a Grafana in dev
+## Grafana access in dev
 
-La VM di Grafana non ha un IP pubblico. Il proxy stream della control inoltra la
-porta 3443 alla 443 della VM (`inventories/dev/group_vars/proxy.yml`):
+The Grafana VM has no public IP. The control node stream proxy forwards port
+3443 to port 443 of the VM (`inventories/dev/group_vars/proxy.yml`):
 
 ```yaml
   - name: grafana
@@ -138,26 +142,29 @@ porta 3443 alla 443 della VM (`inventories/dev/group_vars/proxy.yml`):
     backend_port: 443
 ```
 
-La porta è aperta dal security group `grafana-dev`, attaccato alla control.
-Per chiuderla basta staccare il gruppo:
+The URL is `https://<galaxy_public_hostname>:3443/`. The port is opened by the
+`grafana-dev` security group, attached to the control node. To close it, detach
+the group:
 
 ```bash
 openstack server remove security group galaxy_gaia.control grafana-dev
 ```
 
-Il certificato è firmato dalla CA interna: il browser lo segnala finché non si
-importa `ca.crt` tra le autorità fidate.
+The certificate is signed by the internal CA: browsers warn about it until
+`ca.crt` is imported as a trusted authority. With only a browser exception,
+Grafana may fail to load some of its JavaScript files (`ChunkLoadError`):
+import the CA instead.
 
-## Verifiche
+## Checks
 
-Telegraf sulle VM:
+Telegraf on the VMs:
 
 ```bash
-ansible <gruppi> -b -m shell -a "systemctl is-active telegraf"
-ansible <gruppi> -b -m shell -a "journalctl -u telegraf --since '5 min ago' --no-pager | grep ' E! ' || echo OK"
+ansible <groups> -b -m shell -a "systemctl is-active telegraf"
+ansible <groups> -b -m shell -a "journalctl -u telegraf --since '5 min ago' --no-pager | grep ' E! ' || echo OK"
 ```
 
-Dati in InfluxDB (dal client nel container):
+Data in InfluxDB (from the client inside the container):
 
 ```
 USE galaxy
@@ -174,49 +181,49 @@ ansible grafana -b -m shell -a "curl -sk -o /dev/null -w '%{http_code}\n' https:
 
 In Grafana: *Connections → Data sources → Galaxy → Save & test*.
 
-## Datasource di Grafana
+## Grafana datasources
 
-Sono definite in `grafana_datasources` e scritte dal ruolo in un file di
-provisioning: non si modificano dall'interfaccia. Ognuna punta a un database di
-InfluxDB:
+They are defined in `grafana_datasources` and written by the role to a
+provisioning file: they cannot be edited from the UI. Each one points to an
+InfluxDB database:
 
-| Datasource | Database | Contenuto |
+| Datasource | Database | Content |
 |---|---|---|
-| Galaxy | `galaxy` | metriche di sistema delle VM e statsd di Galaxy |
-| InfluxDB - internal | `_internal` | statistiche di InfluxDB stesso |
-| Galaxy Historical | `galaxy_stats` | statistiche di Galaxy (da attivare) |
-| GRT Tool Usage | `grt` | uso dei tool (da attivare) |
-| Notifications | `notifications` | notifiche (da attivare) |
+| Galaxy | `galaxy` | VM system metrics and Galaxy statsd |
+| InfluxDB - internal | `_internal` | InfluxDB's own statistics |
+| Galaxy Historical | `galaxy_stats` | Galaxy statistics (to be enabled) |
+| GRT Tool Usage | `grt` | tool usage (to be enabled) |
+| Notifications | `notifications` | notifications (to be enabled) |
 
-Gli `uid` sono fissi: le dashboard esportate in JSON li usano per trovare la
-datasource, e devono restare uguali tra dev e prod.
+The `uid`s are fixed: dashboards exported as JSON use them to find the
+datasource, and they must stay the same between dev and prod.
 
-## Metriche di Galaxy
+## Galaxy metrics
 
-- **Tempi delle pagine (statsd)**: attivo. Galaxy manda i tempi a
-  `127.0.0.1:8125` (`statsd_*` in `gxconfig.yml`), Telegraf li riceve con il
-  plugin `statsd` definito in `inventories/<env>/group_vars/usegalaxy_it.yml`.
-  La misura in InfluxDB si chiama `galaxy_page_timings.`, con il punto finale:
-  con `statsd_influxdb: true` il percorso della pagina va in un tag e il nome
-  resta solo prefisso + separatore. Nelle query va scritto tra virgolette
-  doppie (`FROM "galaxy_page_timings."`). I campi utili sono `mean`,
-  `90_percentile` e `count`.
-- **Job, code, utenti (`galaxy_stats`)**, **uso dei tool (`grt`)**,
-  **notifiche (`notifications`)**: da decidere quali attivare. Nel playbook di
-  Galaxy c'è commentato `usegalaxy-eu.galaxy-slurp`, con le variabili già
-  impostate.
+- **Page timings (statsd)**: enabled. Galaxy sends timings to `127.0.0.1:8125`
+  (`statsd_*` in `gxconfig.yml`), and Telegraf receives them with the `statsd`
+  plugin defined in `inventories/<env>/group_vars/usegalaxy_it.yml`. The InfluxDB
+  measurement is called `galaxy_page_timings.`, with a trailing dot: with
+  `statsd_influxdb: true` the page path goes into a tag and the name is just
+  prefix + separator. In queries it must be written in double quotes
+  (`FROM "galaxy_page_timings."`). The useful fields are `mean`, `90_percentile`
+  and `count`.
+- **Jobs, queues, users (`galaxy_stats`)**, **tool usage (`grt`)**,
+  **notifications (`notifications`)**: still to decide which to enable. The Galaxy
+  playbook has `usegalaxy-eu.galaxy-slurp` commented out, with its variables
+  already set.
 
-## Checklist prima di prod
+## Pre-prod checklist
 
-- [ ] VM InfluxDB con IP pubblico raggiungibile solo via VPN, con disco dati da 100 GB
-- [ ] VM Grafana con IP pubblico, record DNS, porte 80 e 443 aperte
-- [ ] Gruppi `[influxdb]` e `[grafana]` in `inventories/prod/inventory`
-- [ ] `internal_ca_dir`, `internal_ca_cn`, `monitoring_secrets_file` in `inventories/prod/group_vars/all/vars.yml`
-- [ ] `secret_group_vars/monitoring-prod.yml` (vault), con `influxdb.url` = indirizzo con cui le VM raggiungono InfluxDB attraverso la VPN
-- [ ] `influxdb_data_device` di prod verificato con `lsblk`
-- [ ] Se `influxdb.url` è un nome, aggiungerlo a `internal_tls_sans` di InfluxDB
-- [ ] Nome pubblico di Grafana in `inventories/prod/group_vars/grafana.yml`
-- [ ] Metodo di login di Grafana deciso (Keycloak, GitHub o utenti locali)
-- [ ] Gruppi da monitorare nella riga `hosts` di `telegraf.yml`
-- [ ] Backup di `ca.key` di prod e del PostgreSQL di Grafana
-- [ ] Dashboard salvate come JSON nel repo (`files/grafana/dashboards/`)
+- [ ] InfluxDB VM with a public IP reachable only through the VPN, with a 100 GB data disk
+- [ ] Grafana VM with a public IP, DNS record, ports 80 and 443 open
+- [ ] `[influxdb]` and `[grafana]` groups in `inventories/prod/inventory`
+- [ ] `internal_ca_dir`, `internal_ca_cn`, `stats_secrets_file` in `inventories/prod/group_vars/all/vars.yml`
+- [ ] Prod secrets file (vault), with `influxdb.url` = the address the VMs use to reach InfluxDB through the VPN
+- [ ] Prod `influxdb_data_device` checked with `lsblk`
+- [ ] If `influxdb.url` is a name, add it to the InfluxDB `internal_tls_sans`
+- [ ] Grafana public name in `inventories/prod/group_vars/grafana.yml`
+- [ ] Grafana login method decided (Keycloak, GitHub or local users)
+- [ ] Groups to monitor in the `hosts` line of `telegraf.yml`
+- [ ] Backup of the prod `ca.key` and of the Grafana PostgreSQL
+- [ ] Dashboards saved as JSON in the repo (`files/grafana/dashboards/`)

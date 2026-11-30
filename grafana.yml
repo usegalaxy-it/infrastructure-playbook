@@ -1,15 +1,15 @@
 ---
-# Grafana su VM dedicata (AlmaLinux/Rocky 9), con PostgreSQL locale
-# e nginx davanti. Uguale per dev e prod: cambia solo l'inventory.
+# Grafana on a dedicated VM (AlmaLinux/Rocky 9), with a local PostgreSQL
+# and nginx in front. Same playbook for dev and prod: only the inventory changes.
 #
-#   dev:  nginx_ssl_role: internal_tls        (raggiunto dal proxy della control)
-#   prod: nginx_ssl_role: usegalaxy-eu.certbot (nome pubblico)
+#   dev:  nginx_ssl_role: internal_tls        (reached through the control node proxy)
+#   prod: nginx_ssl_role: usegalaxy-eu.certbot (public name)
 #
-# Segreti in {{ monitoring_secrets_file }}:
+# Secrets in {{ stats_secrets_file }}:
 #   influxdb.{url,grafana.username,grafana.password}
 #   grafana_secrets.{admin_user,admin_password,secret_key,db_password}
 #
-# Telegraf su questa VM si installa con telegraf.yml.
+# Telegraf on this VM is installed by telegraf.yml.
 
 - name: Grafana
   hosts: grafana
@@ -18,7 +18,7 @@
     hostname: "{{ inventory_hostname }}"
   vars_files:
     - "secret_group_vars/all.yml"
-    - "{{ monitoring_secrets_file }}"
+    - "{{ stats_secrets_file }}"
 
   pre_tasks:
     - name: Enable EPEL
@@ -40,8 +40,8 @@
       ansible.builtin.package:
         name:
           - acl                  # become_user postgres
-          - python3-psycopg2     # moduli community.postgresql
-          - initscripts-service  # comando 'service' (handler auditd)
+          - python3-psycopg2     # community.postgresql modules
+          - initscripts-service  # 'service' command (auditd handler)
         state: present
 
     - name: SELinux | let nginx proxy to Grafana on 127.0.0.1:3000
@@ -61,18 +61,18 @@
     - usegalaxy-eu.autoupdates
     - influxdata.chrony
 
-    ## Database di Grafana (solo locale)
+    ## Grafana database (local only)
     - galaxyproject.postgresql
 
     - role: galaxyproject.postgresql_objects
       become_user: postgres
 
-    ## Reverse proxy + certificato (internal_tls in dev, certbot in prod)
+    ## Reverse proxy + certificate (internal_tls in dev, certbot in prod)
     - galaxyproject.nginx
 
     ## Grafana
     - grafana.grafana.grafana
 
-    ## Hardening (come influxdb.yml): ultimo, dopo che tutto è installato
+    ## Hardening (as in influxdb.yml): last, once everything is installed
     - devsec.hardening.os_hardening
     - devsec.hardening.ssh_hardening

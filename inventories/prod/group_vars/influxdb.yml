@@ -55,7 +55,7 @@ handy_users:
     user_group: influxdb
 
 # Certbot
-certbot_admin_email: usegalaxy.it@gmail.it
+certbot_admin_email: usegalaxy.it@gmail.com
 certbot_agree_tos: --agree-tos
 certbot_auth_method: --webroot
 certbot_auto_renew: true

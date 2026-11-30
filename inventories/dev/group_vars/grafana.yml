@@ -1,8 +1,8 @@
 ---
-# Grafana (dev). Il playbook è grafana.yml, uguale per dev e prod.
-# Rispetto all'altro ambiente cambia solo il blocco "solo dev" in fondo.
+# Grafana (dev). The playbook is grafana.yml, the same for dev and prod.
+# Compared to the other environment, only the "dev only" block at the bottom changes.
 
-# ---------- PostgreSQL locale ----------
+# ---------- Local PostgreSQL ----------
 postgresql_version: 18
 postgresql_objects_users:
   - name: grafana
@@ -10,8 +10,8 @@ postgresql_objects_users:
 postgresql_objects_databases:
   - name: grafana
     owner: grafana
-# Ascolta solo in locale (default del ruolo): Grafana si collega a 127.0.0.1
-# e le righe locali di pg_hba le aggiunge già il ruolo.
+# Listens on localhost only (role default): Grafana connects to 127.0.0.1
+# and the role already adds the local pg_hba entries.
 postgresql_pg_hba_conf: []
 
 # ---------- nginx ----------
@@ -33,12 +33,12 @@ nginx_conf_http:
   gzip_types: text/plain text/css text/xml text/javascript application/javascript application/x-javascript application/xml image/png image/jpg
   client_max_body_size: 1g
 
-# ---------- Grafana (ruolo grafana.grafana >= 6: tutto in grafana_ini) ----------
-grafana_version: "13.3.2" ### versione fissata 26/11/26
+# ---------- Grafana (grafana.grafana role >= 6: everything goes in grafana_ini) ----------
+grafana_version: "13.3.2" ### version pinned 2026-11-26
 
 grafana_ini:
   server:
-    http_addr: 127.0.0.1    # raggiungibile solo da nginx
+    http_addr: 127.0.0.1    # reachable from nginx only
     http_port: 3000
     protocol: http
     domain: "{{ grafana_public_name }}"
@@ -73,11 +73,11 @@ grafana_plugins: []
 #  - grafana-piechart-panel
 #  - natel-discrete-panel
 
-# Dashboard come codice: i .json in questa cartella del repo vengono provisionati
+# Dashboards as code: the .json files in this repo directory are provisioned
 grafana_dashboards_dir: "{{ playbook_dir }}/files/grafana/dashboards"
 
-# Datasource (provisioning). Gli uid sono quelli storici: le dashboard li cercano per uid.
-# La CA interna è nel trust store della VM (prepare_node), quindi niente tlsCACert.
+# Datasources (provisioning). The uids are fixed: dashboards look datasources up by uid.
+# The internal CA is in the VM trust store (trust_ca.yml), so no tlsCACert is needed.
 _influx_url: "https://{{ influxdb.url }}:8086"
 grafana_datasources:
   - name: Galaxy
@@ -127,13 +127,13 @@ grafana_datasources:
     jsonData: {dbName: notifications, httpMode: GET}
     secureJsonData: {password: "{{ influxdb.grafana.password }}"}
 
-# ---------- solo dev ----------
-# Raggiunto da fuori tramite il proxy della control: https://<nome-sslip>:3443/
+# ---------- dev only ----------
+# Reached from outside through the control node proxy: https://<galaxy_public_hostname>:3443/
 grafana_public_name: "{{ galaxy_public_hostname }}"
 grafana_root_url: "https://{{ galaxy_public_hostname }}:3443/"
 grafana_anonymous_enabled: false
 
-# Certificato firmato dalla CA interna (il browser avvisa finché non importi ca.crt)
+# Certificate signed by the internal CA (browsers warn until ca.crt is imported)
 nginx_ssl_role: internal_tls
 internal_tls_sans:
   - "DNS:{{ inventory_hostname }}"
@@ -141,7 +141,7 @@ internal_tls_sans:
   - "IP:{{ ansible_host }}"
 internal_tls_key_users:
   - nginx
-# Il ruolo usa queste variabili direttamente nei 'when' con default stringa vuota,
-# e ansible-core >= 2.19 rifiuta i conditional non booleani. Non usiamo RHSM.
+# The role uses these variables directly in 'when' with an empty-string default,
+# and ansible-core >= 2.19 rejects non-boolean conditionals. We do not use RHSM.
 grafana_rhsm_subscription: false
 grafana_rhsm_repo: false

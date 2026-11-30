@@ -4,7 +4,7 @@
   become: true
   vars_files:
     - "secret_group_vars/all.yml"
-    - "{{ monitoring_secrets_file }}"
+    - "{{ stats_secrets_file }}"
   pre_tasks:
     - name: Trust internal CA
       ansible.builtin.include_tasks: trust_internal_ca.yml

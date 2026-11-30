@@ -1,15 +1,15 @@
 ---
-# CA interna: creata una volta sola, sulla macchina di controllo.
-# Idempotente: se ca.key e ca.crt esistono già non vengono toccati.
+# Internal CA: created once, on the Ansible controller.
+# Idempotent: if ca.key and ca.crt already exist they are left untouched.
 #
-# Usata da:
-#   - tasks/main.yml di questo ruolo (prima di firmare un certificato)
-#   - trust_internal_ca.yml (prima di distribuire ca.crt), quindi anche
-#     prepare_node.yml: la CA esiste prima di qualsiasi altro playbook.
+# Used by:
+#   - tasks/main.yml of this role (before signing a certificate)
+#   - trust_internal_ca.yml (before distributing ca.crt), and therefore also
+#     prepare_node_dev.yml: the CA exists before any other playbook runs.
 #
-# Variabili richieste:
-#   internal_ca_dir   cartella della CA sulla macchina di controllo
-#   internal_ca_cn    nome della CA
+# Required variables:
+#   internal_ca_dir   CA directory on the Ansible controller
+#   internal_ca_cn    CA common name
 
 - name: Internal CA | directory
   ansible.builtin.file:

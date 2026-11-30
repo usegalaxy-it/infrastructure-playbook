@@ -5,7 +5,7 @@
     hostname: "{{ groups['influxdb'][0] }}"
   vars_files:
     - "secret_group_vars/all.yml"
-    - "{{ monitoring_secrets_file }}"
+    - "{{ stats_secrets_file }}"
   pre_tasks:
     - name: Enable EPEL
       ansible.builtin.dnf:

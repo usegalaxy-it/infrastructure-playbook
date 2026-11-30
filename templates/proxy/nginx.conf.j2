@@ -1,5 +1,5 @@
 # {{ ansible_managed }}
-# Edge proxy: solo TCP passthrough. Nessun blocco http, nessun certificato qui.
+# Edge proxy: TCP passthrough only. No http block, no certificates here.
 
 user {{ proxy_cfg.nginx_user }};
 worker_processes auto;

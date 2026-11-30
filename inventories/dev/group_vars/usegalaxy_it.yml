@@ -1,5 +1,5 @@
 ---
-os_env_umask: "022" ### Permessi giusti nel venv 
+os_env_umask: "022" ### correct permissions in the venv 
 
 # Docker
 docker_users:
