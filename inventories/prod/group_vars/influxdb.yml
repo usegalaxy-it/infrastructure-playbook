@@ -99,3 +99,6 @@ firewall_internal_services:
   - https
   - ssh
   - influxdb
+
+# Block device for the InfluxDB data volume (mounted on /data)
+influxdb_data_device: /dev/disk/by-id/CHANGEME  # check with: ls -l /dev/disk/by-id/ on the prod VM

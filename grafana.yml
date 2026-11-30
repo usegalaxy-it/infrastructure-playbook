@@ -76,3 +76,42 @@
     ## Hardening (as in influxdb.yml): last, once everything is installed
     - devsec.hardening.os_hardening
     - devsec.hardening.ssh_hardening
+
+
+  post_tasks:
+    # Anonymous viewers land in the org named in auth.anonymous.org_name: if no org
+    # has that name, anonymous access fails. A fresh Grafana only has "Main Org."
+    # (id 1), so rename it.
+    - name: Grafana | apply pending restarts before using the API
+      ansible.builtin.meta: flush_handlers
+
+    - name: Grafana | wait for the API
+      ansible.builtin.uri:
+        url: http://127.0.0.1:3000/api/health
+      register: _grafana_health
+      until: _grafana_health.status == 200
+      retries: 30
+      delay: 2
+
+    - name: Grafana | read the main organization
+      ansible.builtin.uri:
+        url: http://127.0.0.1:3000/api/orgs/1
+        user: "{{ grafana_secrets.admin_user }}"
+        password: "{{ grafana_secrets.admin_password }}"
+        force_basic_auth: true
+      register: _grafana_org
+      no_log: true
+
+    - name: Grafana | rename it to auth.anonymous.org_name
+      ansible.builtin.uri:
+        url: http://127.0.0.1:3000/api/orgs/1
+        method: PUT
+        user: "{{ grafana_secrets.admin_user }}"
+        password: "{{ grafana_secrets.admin_password }}"
+        force_basic_auth: true
+        body_format: json
+        body:
+          name: "{{ grafana_ini['auth.anonymous'].org_name }}"
+      when: _grafana_org.json.name != grafana_ini['auth.anonymous'].org_name
+      changed_when: true
+      no_log: true

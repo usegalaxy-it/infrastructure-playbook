@@ -9,8 +9,9 @@
 #   /etc/ssl/certs/internal-ca.pem      CA only
 #   /etc/ssl/user/privkey-<user>.pem    private key, one copy per user
 #
-# When the certificate or key changes, nginx is reloaded and the containers
-# listed in internal_tls_restart_containers are restarted (see handlers/).
+# When the certificate or key changes, nginx is reloaded, the containers in
+# internal_tls_reload_containers re-read it and the ones in
+# internal_tls_restart_containers are restarted (see handlers/).
 #
 # Required variables:
 #   internal_ca_dir        CA directory on the Ansible controller
@@ -19,7 +20,9 @@
 #   internal_tls_key_users users that must read the private key
 #                          (e.g. [nginx, {name: rabbitmq, owner: "999"}])
 # Optional:
-#   internal_tls_restart_containers  containers to restart on change (e.g. [rabbit_hole])
+#   internal_tls_reload_containers   containers that re-read the certificate on change:
+#                                    {name: command run inside the container}
+#   internal_tls_restart_containers  containers to restart on change (e.g. [influxdb_server])
 
 - name: Internal CA | ensure it exists
   ansible.builtin.include_tasks: ca.yml
@@ -50,7 +53,7 @@
   changed_when: false
   check_mode: false
 
-- name: Internal TLS | sign with internal CA (2 anni)
+- name: Internal TLS | sign with internal CA (2 years)
   community.crypto.x509_certificate:
     path: "{{ internal_ca_dir }}/{{ inventory_hostname }}.crt"
     csr_content: "{{ internal_tls_csr.csr }}"
@@ -80,6 +83,7 @@
     label: "{{ item.dest }}"
   notify:
     - Internal TLS | reload nginx
+    - Internal TLS | reload containers
     - Internal TLS | restart containers
 
 # Each item is a user name (e.g. nginx) or a dict
@@ -97,4 +101,5 @@
     label: "{{ item.name | default(item) }}"
   notify:
     - Internal TLS | reload nginx
+    - Internal TLS | reload containers
     - Internal TLS | restart containers

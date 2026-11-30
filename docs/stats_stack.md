@@ -1,6 +1,6 @@
 # Monitoring: Telegraf, InfluxDB, Grafana
 
-This document describes the usegalaxy.it monitoring stack, how it is organised
+This document describes the usegalaxy.it stats stack, how it is organised
 in the repo and what is needed to move it from dev (CINECA, OpenStack) to prod
 (CNR, Proxmox).
 

@@ -10,8 +10,18 @@
     fi
   changed_when: true
 
+- name: Internal TLS | reload containers
+  # services that can re-read the certificate while running (e.g. RabbitMQ clears its PEM
+  # cache: new connections get the new certificate, open ones stay up); restart on failure
+  ansible.builtin.shell: |
+    if docker ps -q --filter "name=^{{ item.key }}$" | grep -q .; then
+      docker exec {{ item.key }} {{ item.value }} || docker restart {{ item.key }}
+    fi
+  loop: "{{ internal_tls_reload_containers | dict2items }}"
+  changed_when: true
+
 - name: Internal TLS | restart containers
-  # containers (e.g. RabbitMQ, InfluxDB) read certificate and key only at startup
+  # containers that read certificate and key only at startup (e.g. InfluxDB 1.8)
   ansible.builtin.shell: |
     if docker ps -q --filter "name=^{{ item }}$" | grep -q .; then
       docker restart {{ item }}

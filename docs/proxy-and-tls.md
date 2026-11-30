@@ -134,7 +134,8 @@ internal_tls_sans:
 internal_tls_key_users:
   - nginx
   - { name: rabbitmq, owner: "999" }   # rabbitmq UID inside the container
-internal_tls_restart_containers: [rabbit_hole]
+internal_tls_reload_containers:
+  rabbit_hole: "rabbitmqctl eval 'ssl:clear_pem_cache().'"
 ```
 
 Why `nginx_ssl_role`: when HTTPS servers are defined (`nginx_ssl_servers`),
@@ -147,9 +148,13 @@ from the host `rabbitmq` user (UID 1999). The key must belong to the container
 UID, otherwise RabbitMQ does not start
 (`ssl_options.keyfile invalid ... cannot be read`).
 
-When the certificate or key changes, the role reloads nginx (if it is running)
-and restarts the containers listed in `internal_tls_restart_containers`: nginx,
-RabbitMQ and InfluxDB read certificates only at startup.
+When the certificate or key changes, the role reloads nginx (if it is running),
+runs the command given in `internal_tls_reload_containers` inside each listed
+container, and restarts the containers in `internal_tls_restart_containers`.
+RabbitMQ does not need a restart: `ssl:clear_pem_cache()` makes it read the new
+certificate for new connections, while open ones (Galaxy, Celery) stay up; if the
+command fails the container is restarted. InfluxDB 1.8 reads the certificate only
+at startup, so it is restarted.
 
 The `internal_ca_dir` and `internal_ca_cn` variables are in
 `inventories/dev/group_vars/all/vars.yml`.

@@ -1,3 +1,9 @@
 ---
 # Containers to restart when the certificate changes (e.g. [rabbit_hole])
 internal_tls_restart_containers: []
+
+# Containers that can re-read the certificate without a restart: name -> command
+# run inside the container (docker exec). If the command fails, the container is
+# restarted. E.g. RabbitMQ:
+#   {rabbit_hole: "rabbitmqctl eval 'ssl:clear_pem_cache().'"}
+internal_tls_reload_containers: {}

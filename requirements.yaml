@@ -12,7 +12,7 @@ collections:
     source: https://galaxy.ansible.com
     type: galaxy
   - name: grafana.grafana
-    version: 6.1.0
+    version: 6.2.0
   - name: ansible.posix
     source: https://github.com/ansible-collections/ansible.posix.git
     version: 1.5.4

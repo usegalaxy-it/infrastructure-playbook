@@ -44,7 +44,7 @@
   changed_when: false
   check_mode: false
 
-- name: Internal CA | self-signed certificate (10 anni)
+- name: Internal CA | self-signed certificate (10 years)
   community.crypto.x509_certificate:
     path: "{{ internal_ca_dir }}/ca.crt"
     csr_content: "{{ internal_ca_csr.csr }}"

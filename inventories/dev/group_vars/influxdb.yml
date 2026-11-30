@@ -106,3 +106,6 @@ firewall_internal_services:
   - https
   - ssh
   - influxdb
+
+# Block device for the InfluxDB data volume (mounted on /data)
+influxdb_data_device: /dev/vdb
