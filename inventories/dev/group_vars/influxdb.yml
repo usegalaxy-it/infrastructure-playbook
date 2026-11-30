@@ -90,6 +90,7 @@ internal_tls_sans: ["DNS:{{ inventory_hostname }}", "IP:{{ ansible_host }}"]
 internal_tls_key_users:
   - nginx
   - { name: influxdb, owner: "999" }
+internal_tls_restart_containers: [influxdb_server] # restarts container after certificate change
 
 # Nginx Letsencrypt bindings # TODO
 #nginx_ssl_role: usegalaxy-eu.certbot

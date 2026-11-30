@@ -55,6 +55,7 @@ internal_tls_sans:
 internal_tls_key_users:
   - nginx
   - { name: rabbitmq, owner: "999" }   # rabbitmq UID inside container
+internal_tls_restart_containers: [rabbit_hole] # container to restart after certificate change
 
 # RabbitMQ (passwords are vault encrypted in ./secret_group_vars/rabbitmq.yml)
 rabbitmq_users:

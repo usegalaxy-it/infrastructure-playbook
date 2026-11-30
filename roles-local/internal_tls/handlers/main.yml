@@ -1,0 +1,20 @@
+---
+# Quando il certificato o la chiave cambiano, i servizi che li hanno già caricati
+# in memoria vanno ricaricati, altrimenti continuano a servire quelli vecchi.
+
+- name: Internal TLS | reload nginx
+  # solo se nginx sta girando: al primo deploy lo avvia il suo ruolo
+  ansible.builtin.shell: |
+    if systemctl is-active --quiet nginx; then
+      systemctl reload nginx
+    fi
+  changed_when: true
+
+- name: Internal TLS | restart containers
+  # i container (es. RabbitMQ, InfluxDB) leggono certificato e chiave solo all'avvio
+  ansible.builtin.shell: |
+    if docker ps -q --filter "name=^{{ item }}$" | grep -q .; then
+      docker restart {{ item }}
+    fi
+  loop: "{{ internal_tls_restart_containers }}"
+  changed_when: true

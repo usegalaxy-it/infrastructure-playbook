@@ -1,0 +1,3 @@
+---
+# Container da riavviare quando il certificato cambia (es. [rabbit_hole])
+internal_tls_restart_containers: []

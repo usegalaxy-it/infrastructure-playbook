@@ -73,6 +73,9 @@
       content: "{{ lookup('file', internal_ca_dir ~ '/ca.crt') }}\n"
   loop_control:
     label: "{{ item.dest }}"
+  notify:
+    - Internal TLS | reload nginx
+    - Internal TLS | restart containers
 
 # Ogni elemento è un nome utente (es. nginx) oppure un dizionario
 # {name: rabbitmq, owner: "999"} quando il file deve appartenere a un UID
@@ -87,3 +90,6 @@
   loop: "{{ internal_tls_key_users }}"
   loop_control:
     label: "{{ item.name | default(item) }}"
+  notify:
+    - Internal TLS | reload nginx
+    - Internal TLS | restart containers
