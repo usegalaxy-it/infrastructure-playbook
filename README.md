@@ -72,7 +72,7 @@ Executors for HTCondor are managed by Terrform+Jenkins (https://github.com/usega
 
 ### Galaxy deploy (Jenkins)
 
-The production Galaxy (`usegalaxy_it_prod.yml`) is deployed by Jenkins with `jenkins/Jenkinsfile.prod` (dev:
+The production Galaxy (`usegalaxy_it_prod.yml`) is deployed by Jenkins with `jenkins/JenkinsFile.prod` (dev:
 `jenkins/Jenkinsfile.dev`). Each build starts from a clean workspace, installs the roles pinned in `requirements.yaml`
 with `--force` (the copies vendored in `roles/` are replaced) and runs:
 
