@@ -36,6 +36,12 @@ nginx_conf_http:
 # ---------- Grafana (grafana.grafana role >= 6: everything goes in grafana_ini) ----------
 grafana_version: "13.3.2" ### version pinned 2026-11-26
 
+# Grafana organizations: the public one (anonymous viewers) and the internal one
+# (infrastructure dashboards and alerts, GitHub login only). No spaces in the
+# names: org_mapping entries are space separated.
+grafana_public_org: "UseGalaxy.it"
+grafana_internal_org: "UseGalaxy.it-Ops"
+
 grafana_ini:
   server:
     http_addr: 127.0.0.1    # reachable from nginx only
@@ -60,9 +66,9 @@ grafana_ini:
     default_theme: light
   auth.anonymous:
     enabled: "{{ grafana_anonymous_enabled }}"
-    org_name: "UseGalaxy.it"
+    org_name: "{{ grafana_public_org }}"
     org_role: Viewer
-  auth.github:   # TODO: to be confirmed (GitHub, Keycloak or local users)
+  auth.github:
     enabled: true
     allow_sign_up: true
     client_id: "{{ grafana_secrets.github_client_id }}"
@@ -71,8 +77,16 @@ grafana_ini:
     auth_url: "https://github.com/login/oauth/authorize"
     token_url: "https://github.com/login/oauth/access_token"
     api_url: "https://api.github.com/user"
+    # only members of the usegalaxy-it GitHub organization can log in
     allowed_organizations: "usegalaxy-it"
-    role_attribute_path: "contains(groups[*], '@usegalaxy-it/admingrafana') && 'Admin' || 'Viewer'"
+    # GitHub logins in grafana_secrets.github_admins (vault) are Admin, every other
+    # member of the org is Editor. Do not write a role alone in quotes ("'Editor'"):
+    # grafana.ini drops the surrounding quotes and the expression silently resolves
+    # to no role (Viewer).
+    role_attribute_path: >-
+      contains(['{{ grafana_secrets.github_admins | join("', '") }}'], login) && 'Admin' || 'Editor'
+    # refuse the login instead of falling back to Viewer if no role is found
+    role_attribute_strict: true
   panels:
     disable_sanitize_html: true
   unified_alerting:
@@ -138,6 +152,22 @@ grafana_datasources:
     jsonData: {dbName: notifications, httpMode: GET}
     secureJsonData: {password: "{{ influxdb.grafana.password }}"}
 
+# Datasources of the internal org (grafana_internal_org), written by the
+# post_tasks of grafana.yml once the org exists. They use the InfluxDB user
+# grafana_internal, the only one that can read the "status" database.
+grafana_internal_datasources:
+  - name: Status
+    uid: status
+    type: influxdb
+    access: proxy
+    url: "{{ _influx_url }}"
+    user: "{{ influxdb.grafana_internal.username }}"
+    editable: false
+    isDefault: true
+    jsonData: {dbName: status, httpMode: GET}
+    secureJsonData: {password: "{{ influxdb.grafana_internal.password }}"}
+
+
 # ---------- prod only ----------
 grafana_public_name: "stats.usegalaxy.it"   # TODO: final name
 grafana_root_url: "https://{{ grafana_public_name }}/"
@@ -168,3 +198,8 @@ certbot_post_renewal: |
 # and ansible-core >= 2.19 rejects non-boolean conditionals. We do not use RHSM.
 grafana_rhsm_subscription: false
 grafana_rhsm_repo: false
+
+
+# This VM runs the service checks (it already sends its own metrics to InfluxDB).
+# If it goes down the checks stop too: that case could be covered by Healthchecks.
+telegraf_plugins_extra: "{{ telegraf_service_checks }}"

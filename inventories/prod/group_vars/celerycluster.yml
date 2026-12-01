@@ -63,3 +63,7 @@ galaxy_cvmfs_server_urls:
   - domain: galaxyproject.org
     urls:
       - "http://cvmfs1-ufr0.galaxyproject.eu/cvmfs/@fqrn@"
+
+# Telegraf: only service state (status database), no performance metrics
+telegraf_plugins_default:
+  - "{{ telegraf_systemd_units_plugin }}"

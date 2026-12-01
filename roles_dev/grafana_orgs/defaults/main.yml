@@ -1,0 +1,9 @@
+---
+# Grafana API on the Grafana VM (the role runs on the Grafana host)
+grafana_orgs_api_url: http://127.0.0.1:3000
+
+# Where the dashboards of the internal org are copied on the VM
+grafana_orgs_internal_dashboards_dir: /var/lib/grafana/dashboards-internal
+
+# Dashboards of the internal org in the repo
+grafana_orgs_internal_dashboards_src: "{{ playbook_dir }}/files/grafana/dashboards-internal/"

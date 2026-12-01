@@ -1,0 +1,28 @@
+---
+# Written here and not through grafana_datasources: on a new Grafana the
+# internal org does not exist yet when the grafana.grafana role provisions
+# datasources. orgId is added to every datasource of the list.
+- name: Grafana orgs | datasources of the internal organization
+  ansible.builtin.copy:
+    dest: /etc/grafana/provisioning/datasources/internal.yml
+    content: |
+      apiVersion: 1
+      datasources:
+      {{ grafana_internal_datasources
+         | map('combine', {'orgId': _grafana_internal_org_id | int})
+         | list | to_nice_yaml(indent=2) | indent(2, first=true) }}
+    owner: root
+    group: grafana
+    mode: "0640"
+  register: _grafana_internal_ds
+  no_log: true
+
+- name: Grafana orgs | reload provisioned datasources
+  ansible.builtin.uri:
+    url: "{{ grafana_orgs_api_url }}/api/admin/provisioning/datasources/reload"
+    method: POST
+    user: "{{ grafana_secrets.admin_user }}"
+    password: "{{ grafana_secrets.admin_password }}"
+    force_basic_auth: true
+  when: _grafana_internal_ds is changed
+  no_log: true

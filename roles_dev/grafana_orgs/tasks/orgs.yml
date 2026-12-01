@@ -1,0 +1,56 @@
+---
+# Public org: rename organization 1
+- name: Grafana orgs | read organization 1
+  ansible.builtin.uri:
+    url: "{{ grafana_orgs_api_url }}/api/orgs/1"
+    user: "{{ grafana_secrets.admin_user }}"
+    password: "{{ grafana_secrets.admin_password }}"
+    force_basic_auth: true
+  register: _grafana_org
+  no_log: true
+
+- name: Grafana orgs | rename organization 1 to the public org name
+  ansible.builtin.uri:
+    url: "{{ grafana_orgs_api_url }}/api/orgs/1"
+    method: PUT
+    user: "{{ grafana_secrets.admin_user }}"
+    password: "{{ grafana_secrets.admin_password }}"
+    force_basic_auth: true
+    body_format: json
+    body:
+      name: "{{ grafana_public_org }}"
+  when: _grafana_org.json.name != grafana_public_org
+  changed_when: true
+  no_log: true
+
+# Internal org: create it if missing, and get its id
+- name: Grafana orgs | look up the internal organization
+  ansible.builtin.uri:
+    url: "{{ grafana_orgs_api_url }}/api/orgs/name/{{ grafana_internal_org | urlencode }}"
+    user: "{{ grafana_secrets.admin_user }}"
+    password: "{{ grafana_secrets.admin_password }}"
+    force_basic_auth: true
+    status_code: [200, 404]
+  register: _grafana_internal_org
+  no_log: true
+
+- name: Grafana orgs | create the internal organization
+  ansible.builtin.uri:
+    url: "{{ grafana_orgs_api_url }}/api/orgs"
+    method: POST
+    user: "{{ grafana_secrets.admin_user }}"
+    password: "{{ grafana_secrets.admin_password }}"
+    force_basic_auth: true
+    body_format: json
+    body:
+      name: "{{ grafana_internal_org }}"
+  when: _grafana_internal_org.status == 404
+  register: _grafana_internal_org_created
+  changed_when: true
+  no_log: true
+
+- name: Grafana orgs | internal organization id
+  ansible.builtin.set_fact:
+    _grafana_internal_org_id: >-
+      {{ _grafana_internal_org.json.id if _grafana_internal_org.status == 200
+         else _grafana_internal_org_created.json.orgId }}

@@ -10,6 +10,9 @@ influxdb_users:
   regular:
     - {username: "{{ influxdb.grafana.username }}", password: "{{ influxdb.grafana.password }}"}
     - {username: "{{ influxdb.node.username }}", password: "{{ influxdb.node.password }}"}
+    # internal Grafana org (alerts): the role creates it without grants,
+    # READ is added in influxdb.yml
+    - {username: "{{ influxdb.grafana_internal.username }}", password: "{{ influxdb.grafana_internal.password }}"}
 influxdb_data_dir: /data/monitoring/influxdb_data # TODO
 
 influxdb_databases:
@@ -17,6 +20,8 @@ influxdb_databases:
   - grt
   - galaxy_stats
   - notifications
+  # service checks (up/down): read only by the internal Grafana org
+  - status
 # TODO: Rework of the databases needed and their organization
 
 
@@ -36,7 +41,7 @@ influxdb_container_standalone_setup_details:
       'INFLUXDB_HTTP_HTTPS_PRIVATE_KEY': "/etc/ssl/user/privkey-influxdb.pem",
       'INFLUXDB_HTTP_LOG_ENABLED': "false",
       'INFLUXDB_DATA_INDEX_VERSION': "tsi1",
-      'INFLUXDB_DATA_CACHE_MAX_MEMORY_SYZE': '1048576000', # TODO
+      'INFLUXDB_DATA_CACHE_MAX_MEMORY_SIZE': '1048576000', # TODO
       'INFLUXDB_DATA_CACHE_SNAPSHOT_WRITE_COLD_DURATION': "10s",
       'INFLUXDB_DATA_MAX_VALUES_PER_TAG': '3000000',
       'INFLUXDB_LOGGING_LEVEL': "error"
@@ -109,3 +114,7 @@ firewall_internal_services:
 
 # Block device for the InfluxDB data volume (mounted on /data)
 influxdb_data_device: /dev/vdb
+
+# Telegraf: only service state (status database), no performance metrics
+telegraf_plugins_default:
+  - "{{ telegraf_systemd_units_plugin }}"

@@ -1,6 +1,6 @@
 ---
 - name: Telegraf agent
-  hosts: usegalaxy_it:database:htcondor_exec:htcondor_cm:grafana
+  hosts: telegraf
   become: true
   vars_files:
     - "secret_group_vars/all.yml"

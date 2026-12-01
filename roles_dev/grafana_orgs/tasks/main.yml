@@ -1,0 +1,32 @@
+---
+# Grafana organizations, run after the grafana.grafana role.
+#
+# - Public org (grafana_public_org): anonymous viewers land there. Organization 1
+#   is renamed to this name (a new Grafana only has "Main Org.").
+# - Internal org (grafana_internal_org): service state and alerts, GitHub login
+#   only. Created if missing; its datasources (grafana_internal_datasources) and
+#   dashboards (files/grafana/dashboards-internal/) are provisioned here, once
+#   the org exists, with its id.
+#
+# Required variables: grafana_public_org, grafana_internal_org,
+# grafana_internal_datasources, grafana_secrets.admin_user/admin_password.
+
+- name: Grafana orgs | apply pending restarts before using the API
+  ansible.builtin.meta: flush_handlers
+
+- name: Grafana orgs | wait for the API
+  ansible.builtin.uri:
+    url: "{{ grafana_orgs_api_url }}/api/health"
+  register: _grafana_health
+  until: _grafana_health.status == 200
+  retries: 30
+  delay: 2
+
+- name: Grafana orgs | organizations
+  ansible.builtin.include_tasks: orgs.yml
+
+- name: Grafana orgs | internal datasources
+  ansible.builtin.include_tasks: datasources.yml
+
+- name: Grafana orgs | internal dashboards
+  ansible.builtin.include_tasks: dashboards.yml

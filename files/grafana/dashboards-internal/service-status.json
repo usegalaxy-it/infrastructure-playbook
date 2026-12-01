@@ -1,0 +1,393 @@
+{
+  "uid": "usegalaxy-it-status",
+  "title": "Service status",
+  "description": "Up/down state of usegalaxy.it services and VMs (status database, internal org only).",
+  "tags": [
+    "status",
+    "internal"
+  ],
+  "timezone": "browser",
+  "editable": true,
+  "graphTooltip": 1,
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "refresh": "1m",
+  "schemaVersion": 39,
+  "templating": {
+    "list": []
+  },
+  "annotations": {
+    "list": []
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "state-timeline",
+      "title": "Service checks",
+      "description": "Checks run from the Grafana VM: HTTP on the Galaxy public URL, TCP on the service ports. Gaps mean no check result (Telegraf on the Grafana VM down).",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "status"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "status"
+          },
+          "rawQuery": true,
+          "query": "SELECT last(\"result_code\") FROM \"http_response\" WHERE $timeFilter GROUP BY time($__interval), \"service\" fill(null)",
+          "resultFormat": "time_series",
+          "alias": "$tag_service"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "status"
+          },
+          "rawQuery": true,
+          "query": "SELECT last(\"result_code\") FROM \"net_response\" WHERE $timeFilter GROUP BY time($__interval), \"service\" fill(null)",
+          "resultFormat": "time_series",
+          "alias": "$tag_service"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "UP",
+                  "color": "green",
+                  "index": 0
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 1,
+                "to": 1000,
+                "result": {
+                  "text": "DOWN",
+                  "color": "red",
+                  "index": 1
+                }
+              }
+            }
+          ],
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "custom": {
+            "fillOpacity": 85,
+            "lineWidth": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showValue": "never",
+        "mergeValues": true,
+        "rowHeight": 0.85,
+        "alignValue": "left",
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "state-timeline",
+      "title": "Hosts reporting",
+      "description": "Every monitored VM reports the state of telegraf.service. NO DATA: the VM (or Telegraf on it) is not sending anything.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "status"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 7,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "status"
+          },
+          "rawQuery": true,
+          "query": "SELECT count(\"active_code\") FROM \"systemd_units\" WHERE \"name\" = 'telegraf.service' AND $timeFilter GROUP BY time($__interval), \"host\" fill(0)",
+          "resultFormat": "time_series",
+          "alias": "$tag_host"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "NO DATA",
+                  "color": "red",
+                  "index": 0
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 1,
+                "to": 1000000,
+                "result": {
+                  "text": "UP",
+                  "color": "green",
+                  "index": 1
+                }
+              }
+            }
+          ],
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "custom": {
+            "fillOpacity": 85,
+            "lineWidth": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showValue": "never",
+        "mergeValues": true,
+        "rowHeight": 0.85,
+        "alignValue": "left",
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "table",
+      "title": "Services now (systemd)",
+      "description": "Last state of every monitored systemd unit in the last 2 minutes. Problems first.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "status"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 14,
+        "h": 14
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "status"
+          },
+          "rawQuery": true,
+          "query": "SELECT last(\"active_code\") AS \"state\" FROM \"systemd_units\" WHERE time > now() - 2m GROUP BY \"host\", \"name\"",
+          "resultFormat": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "host": 0,
+              "name": 1,
+              "state": 2
+            },
+            "renameByName": {
+              "host": "Host",
+              "name": "Unit",
+              "state": "State"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "State"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "active",
+                        "color": "green",
+                        "index": 0
+                      },
+                      "1": {
+                        "text": "reloading",
+                        "color": "yellow",
+                        "index": 1
+                      },
+                      "2": {
+                        "text": "inactive",
+                        "color": "orange",
+                        "index": 2
+                      },
+                      "3": {
+                        "text": "failed",
+                        "color": "red",
+                        "index": 3
+                      },
+                      "4": {
+                        "text": "activating",
+                        "color": "yellow",
+                        "index": 4
+                      },
+                      "5": {
+                        "text": "deactivating",
+                        "color": "yellow",
+                        "index": 5
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 130
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "State",
+            "desc": true
+          }
+        ],
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Galaxy response time",
+      "description": "Time to answer /api/version on the Galaxy public URL, from the Grafana VM.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "status"
+      },
+      "gridPos": {
+        "x": 14,
+        "y": 16,
+        "w": 10,
+        "h": 14
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "status"
+          },
+          "rawQuery": true,
+          "query": "SELECT mean(\"response_time\") FROM \"http_response\" WHERE $timeFilter GROUP BY time($__interval), \"service\" fill(null)",
+          "resultFormat": "time_series",
+          "alias": "$tag_service"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    }
+  ]
+}

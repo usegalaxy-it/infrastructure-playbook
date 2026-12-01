@@ -102,3 +102,7 @@ firewall_internal_services:
 
 # Block device for the InfluxDB data volume (mounted on /data)
 influxdb_data_device: /dev/disk/by-id/CHANGEME  # check with: ls -l /dev/disk/by-id/ on the prod VM
+
+# Telegraf: only service state (status database), no performance metrics
+telegraf_plugins_default:
+  - "{{ telegraf_systemd_units_plugin }}"

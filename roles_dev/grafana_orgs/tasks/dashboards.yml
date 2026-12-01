@@ -1,0 +1,48 @@
+---
+# Dashboards of the internal org (files/grafana/dashboards-internal/ in the
+# repo). The grafana.grafana role provisions dashboards only in org 1.
+- name: Grafana orgs | directory for the internal organization dashboards
+  ansible.builtin.file:
+    path: "{{ grafana_orgs_internal_dashboards_dir }}"
+    state: directory
+    owner: grafana
+    group: grafana
+    mode: "0755"
+
+- name: Grafana orgs | internal organization dashboards
+  ansible.builtin.copy:
+    src: "{{ grafana_orgs_internal_dashboards_src }}"
+    dest: "{{ grafana_orgs_internal_dashboards_dir }}/"
+    owner: grafana
+    group: grafana
+    mode: "0644"
+  register: _grafana_internal_dashboards
+
+- name: Grafana orgs | dashboard provider of the internal organization
+  ansible.builtin.copy:
+    dest: /etc/grafana/provisioning/dashboards/internal.yml
+    content: |
+      apiVersion: 1
+      providers:
+        - name: internal
+          orgId: {{ _grafana_internal_org_id | int }}
+          folder: ''
+          type: file
+          disableDeletion: false
+          allowUiUpdates: false
+          options:
+            path: {{ grafana_orgs_internal_dashboards_dir }}
+    owner: root
+    group: grafana
+    mode: "0640"
+  register: _grafana_internal_provider
+
+- name: Grafana orgs | reload provisioned dashboards
+  ansible.builtin.uri:
+    url: "{{ grafana_orgs_api_url }}/api/admin/provisioning/dashboards/reload"
+    method: POST
+    user: "{{ grafana_secrets.admin_user }}"
+    password: "{{ grafana_secrets.admin_password }}"
+    force_basic_auth: true
+  when: _grafana_internal_dashboards is changed or _grafana_internal_provider is changed
+  no_log: true

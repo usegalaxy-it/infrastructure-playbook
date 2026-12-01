@@ -1,0 +1,115 @@
+---
+# Telegraf configuration common to dev and prod (playbook: telegraf.yml).
+#
+# - Monitored hosts: the "telegraf" group of each inventory.
+# - InfluxDB address and credentials: secrets file of each environment
+#   (stats_secrets_file).
+# - Two databases:
+#     galaxy  performance metrics (public Grafana org)
+#     status  service state and checks, up/down (internal Grafana org only)
+# - Groups that only report service state: they set telegraf_plugins_default
+#   to [telegraf_systemd_units_plugin] in inventories/<env>/group_vars/<group>.yml.
+# - Service checks from the observer host: telegraf_plugins_extra:
+#   "{{ telegraf_service_checks }}" in inventories/<env>/group_vars/grafana.yml.
+#
+# Note: group_vars/all next to the playbooks wins over
+# inventories/<env>/group_vars/all, but loses to group files
+# (inventories/<env>/group_vars/<group>.yml).
+
+telegraf_agent_package_state: latest
+
+# Measurements sent to the "status" database instead of "galaxy"
+_telegraf_status_measurements: '["http_response", "net_response", "systemd_units"]'
+
+telegraf_agent_output:
+  - type: influxdb
+    config:
+      - urls = ["https://{{ influxdb.url }}:8086"]
+      - database = "galaxy"
+      - username = "{{ influxdb.node.username }}"
+      - password = "{{ influxdb.node.password }}"
+      - timeout = "10s"
+      - namedrop = {{ _telegraf_status_measurements }}
+  - type: influxdb
+    config:
+      - urls = ["https://{{ influxdb.url }}:8086"]
+      - database = "status"
+      - username = "{{ influxdb.node.username }}"
+      - password = "{{ influxdb.node.password }}"
+      - timeout = "10s"
+      - namepass = {{ _telegraf_status_measurements }}
+
+# State of the services that matter on our VMs. Each host only reports the
+# units it actually has. telegraf* is on every host: if a host stops sending
+# it, the host (or Telegraf) is down.
+telegraf_systemd_units_plugin:
+  plugin: systemd_units
+  config:
+    - 'pattern = "telegraf.service sshd.service docker.service nginx.service galaxy-* tusd-* condor.service postgresql-* redis.service grafana-server.service keycloak*"'
+
+# Default: performance metrics + service state
+telegraf_plugins_default:
+  - plugin: cpu
+    config:
+      - percpu = true
+  - plugin: disk
+  - plugin: kernel
+  - plugin: processes
+  - plugin: diskio
+  - plugin: mem
+  - plugin: system
+  - plugin: swap
+  - plugin: nstat
+  - plugin: netstat
+  - plugin: chrony
+  - "{{ telegraf_systemd_units_plugin }}"
+
+# Service checks (up/down) run from one host only (the observer). Addresses
+# come from the inventory: ansible_host of the first host of each group.
+# The "service" tag names each check (used by the Service status dashboard).
+# Checks that exist in one environment only go in telegraf_service_checks_env
+# in inventories/<env>/group_vars/grafana.yml.
+telegraf_service_checks:
+  check_http_galaxy:
+    plugin: http_response
+    config:
+      - urls = ["https://{{ galaxy_public_hostname }}/api/version"]
+      - response_timeout = "10s"
+      - follow_redirects = false
+    tags:
+      - service = "galaxy"
+  check_tcp_rabbitmq:
+    plugin: net_response
+    config:
+      - protocol = "tcp"
+      - address = "{{ hostvars[groups['rabbitmq'][0]].ansible_host }}:5671"
+    tags:
+      - service = "rabbitmq"
+  check_tcp_redis:
+    plugin: net_response
+    config:
+      - protocol = "tcp"
+      - address = "{{ hostvars[groups['rabbitmq'][0]].ansible_host }}:6379"
+    tags:
+      - service = "redis"
+  check_tcp_postgresql:
+    plugin: net_response
+    config:
+      - protocol = "tcp"
+      - address = "{{ hostvars[groups['database'][0]].ansible_host }}:5432"
+    tags:
+      - service = "postgresql"
+  check_tcp_influxdb:
+    plugin: net_response
+    config:
+      - protocol = "tcp"
+      - address = "{{ hostvars[groups['influxdb'][0]].ansible_host }}:8086"
+    tags:
+      - service = "influxdb"
+  check_tcp_condor:
+    plugin: net_response
+    config:
+      - protocol = "tcp"
+      - address = "{{ hostvars[groups['htcondor_cm'][0]].ansible_host }}:9618"
+    tags:
+      - service = "htcondor"

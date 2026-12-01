@@ -124,3 +124,15 @@
       loop: [_internal, galaxy, galaxy_stats, grt, notifications]
       no_log: true
       when: not ansible_check_mode
+    # Internal Grafana org (alerts, login only): reads everything, including status
+    - name: InfluxDB | Grafana internal user reads every database
+      community.docker.docker_container_exec:
+        container: "{{ influxdb_container.name }}"
+        command: >-
+          influx -ssl -host "{{ influxdb.url }}"
+          -username "{{ influxdb_users.admin[0].username }}"
+          -password "{{ influxdb_users.admin[0].password }}"
+          -execute "GRANT READ ON {{ item }} TO {{ influxdb.grafana_internal.username }}"
+      loop: "{{ ['_internal'] + influxdb_databases }}"
+      no_log: true
+      when: not ansible_check_mode

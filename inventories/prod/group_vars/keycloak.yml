@@ -14,3 +14,7 @@ keycloak_java_opts_append: "-XX:-UseBASE64Intrinsics"
 
 # Custom themes from files/keycloak/themes/ (e.g. "usegalaxy-it": ToU + AUP page)
 keycloak_custom_themes_enabled: true
+
+# Telegraf: only service state (status database), no performance metrics
+telegraf_plugins_default:
+  - "{{ telegraf_systemd_units_plugin }}"
