@@ -1,0 +1,30 @@
+---
+# When the certificate or key changes, services that already loaded them
+# into memory must be reloaded, otherwise they keep serving the old ones.
+
+- name: Internal TLS | reload nginx
+  # only if nginx is running: on the first deploy its own role starts it
+  ansible.builtin.shell: |
+    if systemctl is-active --quiet nginx; then
+      systemctl reload nginx
+    fi
+  changed_when: true
+
+- name: Internal TLS | reload containers
+  # services that can re-read the certificate while running (e.g. RabbitMQ clears its PEM
+  # cache: new connections get the new certificate, open ones stay up); restart on failure
+  ansible.builtin.shell: |
+    if docker ps -q --filter "name=^{{ item.key }}$" | grep -q .; then
+      docker exec {{ item.key }} {{ item.value }} || docker restart {{ item.key }}
+    fi
+  loop: "{{ internal_tls_reload_containers | dict2items }}"
+  changed_when: true
+
+- name: Internal TLS | restart containers
+  # containers that read certificate and key only at startup (e.g. InfluxDB 1.8)
+  ansible.builtin.shell: |
+    if docker ps -q --filter "name=^{{ item }}$" | grep -q .; then
+      docker restart {{ item }}
+    fi
+  loop: "{{ internal_tls_restart_containers }}"
+  changed_when: true

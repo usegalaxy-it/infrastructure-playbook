@@ -1,12 +1,11 @@
 ---
 - name: Postgresql DB
-  hosts: database_prod # <- Inventory entry
+  hosts: database # <- Inventory entry
   become: true
   become_user: root
   vars_files:
     - secret_group_vars/os.yml
-    - secret_group_vars/db-main.yml # <- Inventory entry
-    - group_vars/database.yml
+    - "{{ db_secrets_file }}" # <- Inventory entry, dynamic based on inventory
   pre_tasks:
     - name: install acl and psycopg2 packages
       dnf:
@@ -22,6 +21,7 @@
         permanent: true
         immediate: true
         state: enabled
+      when: env == 'prod' ### firewall disattivo in dev
 
   roles:
     - galaxyproject.postgresql

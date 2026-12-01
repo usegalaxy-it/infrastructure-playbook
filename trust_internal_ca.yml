@@ -1,0 +1,34 @@
+---
+# Adds the internal CA to the system trust store, so that clients
+# (Galaxy, Celery, Telegraf, Grafana, Pulsar...) trust the certificates it signs.
+#
+# It first makes sure the CA exists (creating it on the Ansible controller if missing),
+# so it can be the very first step on a new environment.
+#
+# Works on RHEL (Alma/Rocky) and on Debian/Ubuntu.
+# Registers internal_ca_trust: whoever includes this file can react
+# when the CA has just been installed (e.g. restart Telegraf).
+
+- name: Internal CA | ensure it exists
+  ansible.builtin.include_role:
+    name: internal_tls
+    tasks_from: ca.yml
+
+- name: Internal CA | install in system trust store
+  ansible.builtin.copy:
+    src: "{{ internal_ca_dir }}/ca.crt"
+    dest: "{{ _ca_trust[ansible_facts.os_family].dest }}"
+    owner: root
+    group: root
+    mode: "0644"
+  vars:
+    _ca_trust: &ca_trust
+      RedHat: {dest: /etc/pki/ca-trust/source/anchors/usegalaxy-internal-ca.crt, cmd: update-ca-trust}
+      Debian: {dest: /usr/local/share/ca-certificates/usegalaxy-internal-ca.crt, cmd: update-ca-certificates}
+  register: internal_ca_trust
+
+- name: Internal CA | update system trust store
+  ansible.builtin.command: "{{ _ca_trust[ansible_facts.os_family].cmd }}"
+  vars:
+    _ca_trust: *ca_trust
+  when: internal_ca_trust is changed

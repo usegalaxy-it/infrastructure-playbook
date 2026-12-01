@@ -1,9 +1,9 @@
 ---
 # playbook: nfs-server.yml
-# Configura un server NFSv4 con due share: /opt/galaxy e /data/share
+# Sets up an NFSv4 server with two shares: /opt/galaxy and /data/share
 
 - name: Configure NFS server
-  hosts: nfs_dev
+  hosts: nfs
   become: true
   vars:
     galaxy_uid: 1000

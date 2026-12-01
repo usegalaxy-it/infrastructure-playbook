@@ -12,7 +12,7 @@ collections:
     source: https://galaxy.ansible.com
     type: galaxy
   - name: grafana.grafana
-    version: 6.1.0
+    version: 6.2.0
   - name: ansible.posix
     source: https://github.com/ansible-collections/ansible.posix.git
     version: 1.5.4
@@ -32,6 +32,8 @@ collections:
     version: 2.26.5
   - name: community.postgresql
     version: ">=2.0.0"
+  - name: ansible.windows
+    version: 3.9.2
 
 roles:
   - name: dev-sec.os-hardening
@@ -43,7 +45,7 @@ roles:
   - name: dj-wasabi.telegraf
     # retrieve from GitHub, version 0.14.2 is not available on Ansible Galaxy
     src: https://github.com/dj-wasabi/ansible-telegraf
-    version: 0.14.2
+    version: 0.15.0
   - name: galaxyproject.galaxy
     src: https://github.com/galaxyproject/ansible-galaxy
     version: 0.12.13
@@ -98,7 +100,7 @@ roles:
     version: 0.4.0
   - name: usegalaxy_eu.gie_proxy
     src: https://github.com/usegalaxy-eu/ansible-gie-proxy
-    versio2: 0.2.0
+    version: 0.2.0
   - name: usegalaxy-eu.autofs
     src: https://github.com/usegalaxy-eu/ansible-autofs
     version: 1.3.0
@@ -112,7 +114,7 @@ roles:
   - name: usegalaxy_eu.influxdbserver
     version: 2.0.0
   - name: usegalaxy_eu.flower
-    version: 2.1.1
+    version: 2.2.0
   - name: paprikant.beacon
     src: https://github.com/Paprikant/ansible-role-beacon
   - name: paprikant.beacon-importer

@@ -5,6 +5,7 @@
     hostname: "{{ groups['influxdb'][0] }}"
   vars_files:
     - "secret_group_vars/all.yml"
+    - "{{ stats_secrets_file }}"
   pre_tasks:
     - name: Enable EPEL
       ansible.builtin.dnf:
@@ -15,13 +16,14 @@
         name: dnf-plugins-core
         state: present
 
-    - name: Enable CRB (CodeReady Builder) on Rocky
+    - name: Enable CRB (CodeReady Builder)
       ansible.builtin.command: dnf config-manager --set-enabled crb
-      when: ansible_distribution == "Rocky"
+      changed_when: false
+      when: ansible_facts["distribution"] in ["Rocky", "AlmaLinux"]
     - name: Install Dependencies
       become: true
       ansible.builtin.package:
-        name: ['python3-virtualenv', 'python3-docker', 'perl', 'firewalld']
+        name: ['python3-virtualenv', 'python3-docker', 'perl', 'firewalld', 'initscripts-service']
     - name: Create data dir
       ansible.builtin.file:
         state: directory
@@ -30,12 +32,12 @@
     - name: Create FS
       community.general.filesystem:
         fstype: ext4
-        dev: /dev/vdb
+        dev: "{{ influxdb_data_device }}"
       become: true
     - name: Mount data volume
       ansible.posix.mount:
         path: /data
-        src: /dev/vdb
+        src: "{{ influxdb_data_device }}"
         fstype: ext4
         state: mounted
       become: true
@@ -92,7 +94,7 @@
     - geerlingguy.repo-epel     # Install EPEL repository
     - usegalaxy-eu.autoupdates  # keep all of our packages up to date
     - influxdata.chrony         # Keep our time in sync.
-    - usegalaxy-eu.dynmotd
+    # - usegalaxy-eu.dynmotd
     # - hxr.monitor-email
 #    # Applications
     - geerlingguy.docker
@@ -107,3 +109,18 @@
     # hardening
     - os_hardening
     - ssh_hardening
+
+  post_tasks:
+    # The role grants ALL to the Grafana user on every run; Grafana only needs READ
+    # (least privilege: the datasources use this user and Grafana is public).
+    - name: InfluxDB | Grafana user is read-only
+      community.docker.docker_container_exec:
+        container: "{{ influxdb_container.name }}"
+        command: >-
+          influx -ssl -host "{{ influxdb.url }}"
+          -username "{{ influxdb_users.admin[0].username }}"
+          -password "{{ influxdb_users.admin[0].password }}"
+          -execute "REVOKE WRITE ON {{ item }} FROM {{ influxdb.grafana.username }}"
+      loop: [_internal, galaxy, galaxy_stats, grt, notifications]
+      no_log: true
+      when: not ansible_check_mode

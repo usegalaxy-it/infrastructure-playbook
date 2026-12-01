@@ -1,0 +1,105 @@
+---
+# TLS certificate signed by the internal CA, instead of certbot,
+# for hosts that are not reachable from the internet (e.g. RabbitMQ, InfluxDB).
+#
+# Writes to the same paths certbot used, so nginx and the services
+# need no reconfiguration:
+#   /etc/ssl/certs/cert.pem             server certificate
+#   /etc/ssl/certs/fullchain.pem        certificate + CA
+#   /etc/ssl/certs/internal-ca.pem      CA only
+#   /etc/ssl/user/privkey-<user>.pem    private key, one copy per user
+#
+# When the certificate or key changes, nginx is reloaded, the containers in
+# internal_tls_reload_containers re-read it and the ones in
+# internal_tls_restart_containers are restarted (see handlers/).
+#
+# Required variables:
+#   internal_ca_dir        CA directory on the Ansible controller
+#   internal_ca_cn         CA common name
+#   internal_tls_sans      certificate SANs (e.g. ["DNS:name", "IP:1.2.3.4"])
+#   internal_tls_key_users users that must read the private key
+#                          (e.g. [nginx, {name: rabbitmq, owner: "999"}])
+# Optional:
+#   internal_tls_reload_containers   containers that re-read the certificate on change:
+#                                    {name: command run inside the container}
+#   internal_tls_restart_containers  containers to restart on change (e.g. [influxdb_server])
+
+- name: Internal CA | ensure it exists
+  ansible.builtin.include_tasks: ca.yml
+
+# ---------- server certificate ----------
+- name: Internal TLS | directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: /etc/ssl/certs, mode: "0755" }
+    - { path: /etc/ssl/private, mode: "0700" }
+    - { path: /etc/ssl/user, mode: "0755" }
+
+- name: Internal TLS | server private key
+  community.crypto.openssl_privatekey:
+    path: /etc/ssl/private/internal-tls.key
+    mode: "0600"
+
+- name: Internal TLS | server CSR
+  community.crypto.openssl_csr_pipe:
+    privatekey_path: /etc/ssl/private/internal-tls.key
+    common_name: "{{ inventory_hostname }}"
+    subject_alt_name: "{{ internal_tls_sans }}"
+    extended_key_usage: [serverAuth]
+  register: internal_tls_csr
+  changed_when: false
+  check_mode: false
+
+- name: Internal TLS | sign with internal CA (2 years)
+  community.crypto.x509_certificate:
+    path: "{{ internal_ca_dir }}/{{ inventory_hostname }}.crt"
+    csr_content: "{{ internal_tls_csr.csr }}"
+    provider: ownca
+    ownca_path: "{{ internal_ca_dir }}/ca.crt"
+    ownca_privatekey_path: "{{ internal_ca_dir }}/ca.key"
+    ownca_not_after: "+730d"
+    mode: "0644"
+  delegate_to: localhost
+  become: false
+
+- name: Internal TLS | install certificate, fullchain and CA
+  ansible.builtin.copy:
+    dest: "{{ item.dest }}"
+    content: "{{ item.content }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - dest: /etc/ssl/certs/cert.pem
+      content: "{{ lookup('file', internal_ca_dir ~ '/' ~ inventory_hostname ~ '.crt') }}\n"
+    - dest: /etc/ssl/certs/fullchain.pem
+      content: "{{ lookup('file', internal_ca_dir ~ '/' ~ inventory_hostname ~ '.crt') }}\n{{ lookup('file', internal_ca_dir ~ '/ca.crt') }}\n"
+    - dest: /etc/ssl/certs/internal-ca.pem
+      content: "{{ lookup('file', internal_ca_dir ~ '/ca.crt') }}\n"
+  loop_control:
+    label: "{{ item.dest }}"
+  notify:
+    - Internal TLS | reload nginx
+    - Internal TLS | reload containers
+    - Internal TLS | restart containers
+
+# Each item is a user name (e.g. nginx) or a dict
+# {name: rabbitmq, owner: "999"} when the file must belong to a different
+# UID, e.g. the user inside a container.
+- name: Internal TLS | private key copy for each user
+  ansible.builtin.copy:
+    src: /etc/ssl/private/internal-tls.key
+    dest: "/etc/ssl/user/privkey-{{ item.name | default(item) }}.pem"
+    remote_src: true
+    owner: "{{ item.owner | default(item.name) | default(item) }}"
+    mode: "0600"
+  loop: "{{ internal_tls_key_users }}"
+  loop_control:
+    label: "{{ item.name | default(item) }}"
+  notify:
+    - Internal TLS | reload nginx
+    - Internal TLS | reload containers
+    - Internal TLS | restart containers

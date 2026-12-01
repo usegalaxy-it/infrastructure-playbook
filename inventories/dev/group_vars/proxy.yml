@@ -1,0 +1,24 @@
+---
+# Ports exposed on the floating IP and the backends they are forwarded to.
+# backend_group: inventory group; its first host (ansible_host) is used.
+proxy_streams:
+  - name: galaxy_http          # certbot (ACME) + redirect to https
+    listen: 80
+    backend_group: usegalaxy_it
+    backend_port: 80
+  - name: galaxy_https         # Galaxy + /flower
+    listen: 443
+    backend_group: usegalaxy_it
+    backend_port: 443
+  - name: grafana              # Grafana (dev only; in prod it has its own IP and name)
+    listen: 3443
+    backend_group: grafana
+    backend_port: 443
+  # Uncomment when RabbitMQ is opened to the outside:
+  # - name: rabbitmq
+  #   listen: 5671
+  #   backend_group: rabbitmq
+  #   backend_port: 5671
+
+# true if a firewall (ufw or firewalld) is active on the control node
+proxy_manage_firewall: false
