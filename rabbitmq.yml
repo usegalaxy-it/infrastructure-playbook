@@ -83,7 +83,14 @@
         - amqp
         - amqps
         - https
-        - http
+    # Port 80 stays closed: certbot opens it (runtime only) just for the HTTP-01 challenge,
+    # see certbot_auto_renew_extra in group_vars/rabbitmq.yml.
+    - name: Keep http closed outside certificate renewals
+      ansible.posix.firewalld:
+        service: http
+        permanent: true
+        immediate: true
+        state: disabled
 
     # Redis needed by Celery starting from galaxy v.23.0
     - name: Create redis group

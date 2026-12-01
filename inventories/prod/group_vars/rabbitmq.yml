@@ -27,9 +27,22 @@ certbot_share_key_users:
   - nginx
   - rabbitmq
 
+# Renewal hooks:
+# - pre/post: open port 80 in firewalld (runtime only) just while certbot attempts a renewal,
+#   i.e. only when the certificate is due; the post hook closes it again even if the renewal fails.
+# - deploy: the role's hook script (copy cert/keys, reload nginx and RabbitMQ), run only when a
+#   certificate was actually renewed. The role always writes it to renewal-hooks/post/, so directory
+#   hooks are disabled and the script is passed explicitly as deploy hook.
+certbot_auto_renew_extra: >-
+  --no-directory-hooks
+  --pre-hook "firewall-cmd --add-service=http"
+  --post-hook "firewall-cmd --remove-service=http"
+  --deploy-hook /etc/letsencrypt/renewal-hooks/post/ansible.sh
 certbot_post_renewal: |
-  systemctl restart nginx || true
-  systemctl restart docker || true
+  systemctl reload nginx || true
+  # Make RabbitMQ re-read the renewed cert/key without restarting (open connections stay up);
+  # fall back to a container restart if the command fails.
+  docker exec rabbit_hole rabbitmqctl eval 'ssl:clear_pem_cache().' || docker restart rabbit_hole
 certbot_virtualenv_package_name: python3-virtualenv
 certbot_virtualenv_command: virtualenv
 certbot_well_known_root: /srv/nginx/_well-known_root
