@@ -2,7 +2,7 @@
 # This playbook install keycloak on a server with postgresql already installed
 # Proper DNS name is mandatory, so no <IP>.cloud.ba.infn.it
 - name: KeyCloak
-  hosts: keycloak_prod
+  hosts: keycloak
   become: true
   become_user: root
   vars:
