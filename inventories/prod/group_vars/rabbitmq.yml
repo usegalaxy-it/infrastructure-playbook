@@ -141,3 +141,13 @@ redis_conf_path: /etc/redis
 #    config:
 #      - urls = ["http://172.17.0.2:15692/metrics"]
 
+
+# Fixed Erlang cookie: without it the rabbitmqserver role writes a new random cookie on every run,
+# and rabbitmqctl can no longer talk to the running node. The value lives in the prod vault.
+rabbitmq_predefined_erlang_cookie: "{{ rabbitmq_erlang_cookie_secret }}"
+
+# Pin the TLS protocols instead of relying on nginx/OpenSSL version detection
+# (check mode uses fake versions and would drop TLSv1.3).
+nginx_conf_ssl_protocols:
+  - TLSv1.2
+  - TLSv1.3
