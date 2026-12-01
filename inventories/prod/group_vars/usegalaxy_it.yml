@@ -380,8 +380,6 @@ galaxy_config_files:
     dest: "{{ tpv_mutable_dir }}/conda_legacy_tools.yml"
   - src: "{{ galaxy_config_file_src_dir }}/tpv/roles.yml"
     dest: "{{ tpv_mutable_dir }}/roles.yml"
-  - src: "{{ galaxy_config_file_src_dir }}/tpv/interactive_tools.yml"
-    dest: "{{ tpv_mutable_dir }}/interactive_tools.yml"
   - src: "{{ galaxy_config_file_src_dir }}/tpv/users.yml"
     dest: "{{ tpv_mutable_dir }}/users.yml"
   - src: "{{ galaxy_config_file_src_dir }}/tpv/resubmission.yml"
@@ -442,7 +440,6 @@ tpv_mutable_dir: "{{ galaxy_mutable_data_dir }}/{{ tpv_config_dir_name }}"
 tpv_config_dir: "{{ galaxy_config_dir }}/{{ tpv_config_dir_name }}"
 tpv_condor_default_runner: htcondor
 tpv_condor_upload_runner: htcondor
-tpv_condor_docker_runner: htcondor
 
 # TUS
 tus_upload_store: "{{ galaxy_share_path }}/tus"

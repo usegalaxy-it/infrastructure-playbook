@@ -8,30 +8,53 @@ tools:
     cores: 1
     mem: cores * 2
     gpus: 0
+    context:
+      # Set to true by conda_legacy_tools.yml: those tools never get a container.
+      conda_legacy: false
+      # Switch for the default dependency system. false: Conda, Singularity only for tools tagged
+      # singularity/docker and for apptainer-only-users. true: Singularity for every tool except
+      # conda_legacy_tools.yml and Galaxy internal tools (singularity_tools.yml becomes redundant).
+      singularity_default: false
     env:
       GALAXY_MEMORY_MB: "{int(mem * 1024)}" # set 5/2023 might be moved to runner or tool wrappers, related to Galaxy issue 15952
+      # From usegalaxy-eu tool_defaults: locale (UG-059), JVM heap sized on the job memory, HDF5 on NFS.
+      LC_ALL: C.UTF-8
+      SINGULARITYENV_LC_ALL: C
+      _JAVA_OPTIONS: "-Xmx{round(mem*0.9*1024)}m -Xms256m -Djava.io.tmpdir=$_GALAXY_JOB_TMP_DIR"
+      SINGULARITYENV__JAVA_OPTIONS: "$_JAVA_OPTIONS"
+      HDF5_USE_FILE_LOCKING: "FALSE"
+      SINGULARITYENV_HDF5_USE_FILE_LOCKING: "$HDF5_USE_FILE_LOCKING"
     params:
       metadata_strategy: 'extended'
-      tmp_dir: true
-      request_cpus: "{cores}"
+      # Job tmp on the exec node local scratch instead of the NFS job directory (UG-054).
+      # Galaxy uses a non-boolean tmp_dir value as a shell expression. TPV evaluates params as
+      # f-strings: the doubled braces reach Galaxy as ${_CONDOR_SCRATCH_DIR:-/tmp}.
+      tmp_dir: '$(mktemp -d -p "${{_CONDOR_SCRATCH_DIR:-/tmp}}")'
+      request_cpus: "{int(cores)}"
       request_memory: "{mem}G"
       submit_request_gpus: "{gpus or 0}"
-      docker_memory: "{mem}G"
       description: "{tool.id if not tool.id.count('/') == 5 else tool.id.split('/')[4]}"
     scheduling:
       reject:
         - offline # reject offline destinations. 
-    rules:
-      - if: user is not None
+    rules:  # executed in order
+      - id: jobs_cluster_group_compute
+        if: "True"
+        execute: |
+          entity.params['requirements'] = '(GalaxyGroup == "compute")'
+      - id: jobs_user_accounting_and_training
+        if: user is not None
         execute: |
           training_roles = [r.name for r in user.all_roles() if not r.deleted and "training" in r.name]
           training_expr = " || ".join(['(GalaxyGroup == "%s")' % role for role in training_roles])
           training_labels = '"' + ", ".join(training_roles) + '"'
-          entity.params['requirements'] = '(GalaxyGroup == "compute") || (%s)' % training_expr if training_expr else '(GalaxyGroup == "compute")'
+          if training_expr:
+              entity.params['requirements'] = '(GalaxyGroup == "compute") || (%s)' % training_expr
           entity.params['+Group'] = training_labels
           entity.params['accounting_group_user'] = str(user.id)
       - id: remote_resources
-        if: user is not None
+        # `job_wrapper is None` occurs when TPV runs in dry-run mode
+        if: not (dry_run_mode := job_wrapper is None) and user is not None
         execute: |
           from tpv.core.entities import SchedulingTags, Tag, TagType
 
@@ -42,6 +65,23 @@ tools:
               entity.tpv_tags = entity.tpv_tags.combine(
                   SchedulingTags(require=[pulsar_tag])
               )
-    rank: |
-      final_destinations = helpers.weighted_random_sampling(candidate_destinations)
-      final_destinations
+      - id: container
+        # With singularity_default false, Conda stays the default: run in Singularity the tools tagged
+        # singularity (or docker, from the shared database) and every tool of users with the
+        # apptainer-only-users role. With singularity_default true, run every tool in Singularity.
+        # Never for tools in conda_legacy_tools.yml nor for tools that need Galaxy's own Python environment.
+        if: |
+          tags = set(entity.tpv_tags.require or []) | set(entity.tpv_tags.prefer or [])
+          internal = (
+              tool.id.startswith("__")
+              or getattr(tool, "tool_type", None) in ("data_source", "interactive")
+              or getattr(tool, "requires_galaxy_python_environment", False)
+          )
+          apptainer_user = user is not None and any(
+              r.name == "apptainer-only-users" for r in user.all_roles() if not r.deleted
+          )
+          not conda_legacy and not internal and (
+              singularity_default or bool(tags & {"singularity", "docker"}) or apptainer_user
+          )
+        params:
+          singularity_enabled: true
