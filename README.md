@@ -70,6 +70,19 @@ Make sure, there are FQDNs for Galaxy and RabbitMQ VMs.
 
 Executors for HTCondor are managed by Terrform+Jenkins (https://github.com/usegalaxy-it/vgcn-infrastructure)
 
+### Galaxy deploy (Jenkins)
+
+The production Galaxy (`usegalaxy_it_prod.yml`) is deployed by Jenkins with `jenkins/Jenkinsfile.prod` (dev:
+`jenkins/Jenkinsfile.dev`). Each build starts from a clean workspace, installs the roles pinned in `requirements.yaml`
+with `--force` (the copies vendored in `roles/` are replaced) and runs:
+
+```
+ansible-playbook -i inventories/prod --vault-password-file "$VAULT_PASS" usegalaxy_it_prod.yml
+```
+
+Settings that used to be passed with `--extra-vars` (`os_env_umask`, `__galaxy_dir_perms`) are in
+`inventories/prod/group_vars/usegalaxy_it.yml`, so a manual run behaves like a Jenkins build.
+
 ### Jenkins (`build.yml`)
 
 `build.yml` configures the Jenkins controller. Variables:
@@ -80,14 +93,14 @@ The `geerlingguy.java` and `geerlingguy.jenkins` roles use conditionals that eva
 ansible-core 2.19+ rejects. Run the playbook with broken conditionals allowed:
 
 ```
-ANSIBLE_ALLOW_BROKEN_CONDITIONALS=True ansible-playbook -i inventory build.yml
+ANSIBLE_ALLOW_BROKEN_CONDITIONALS=True ansible-playbook -i inventories/prod build.yml
 ```
 
 ### Keycloak (`keycloak_prod.yml`)
 
-`keycloak_prod.yml` deploys Keycloak on `auth.elixirservices.it` (inventory group `keycloak_prod`) as a docker compose
+`keycloak_prod.yml` deploys Keycloak on `auth.elixirservices.it` (inventory group `keycloak`) as a docker compose
 stack in `/data/keycloak`: `postgres_db`, `keycloak_app` and the `nginx_proxy` reverse proxy. Variables:
-   - `group_vars/keycloak_prod.yml` (image versions, JVM options, custom theme switch)
+   - `inventories/prod/group_vars/keycloak.yml` (image versions, JVM options, custom theme switch)
    - `secret_group_vars/all.yml` (database and admin credentials, rendered into `/data/keycloak/.env`)
    - `secret_group_vars/os.yml` (service user password): **not tracked in this repository**, it exists only on the
      control VM and must be recreated there when the control VM is rebuilt
@@ -97,15 +110,15 @@ and `templates/nginx/keycloak-ssl.j2`. The login theme lives in `files/keycloak/
 `/data/keycloak/themes/` (enabled by `keycloak_custom_themes_enabled`). A theme change restarts `keycloak_app` and clears
 its theme cache. The certificate is managed by `usegalaxy-eu.certbot` and is only requested if it does not exist yet.
 
-All images are pinned in `group_vars/keycloak_prod.yml` (`_keycloack_version`, `_kc_postgresql_version`,
+All images are pinned in `inventories/prod/group_vars/keycloak.yml` (`_keycloack_version`, `_kc_postgresql_version`,
 `keycloak_nginx_image`). To upgrade a component, bump its version there. Changing an image recreates its container:
 a PostgreSQL change restarts the database, so run it when a short login outage is acceptable.
 
 Run a dry-run first, check the diff, then apply (the certbot role has string conditionals, see the Jenkins note above):
 
 ```
-ANSIBLE_ALLOW_BROKEN_CONDITIONALS=True ansible-playbook -i inventory keycloak_prod.yml --check --diff
-ANSIBLE_ALLOW_BROKEN_CONDITIONALS=True ansible-playbook -i inventory keycloak_prod.yml
+ANSIBLE_ALLOW_BROKEN_CONDITIONALS=True ansible-playbook -i inventories/prod keycloak_prod.yml --check --diff
+ANSIBLE_ALLOW_BROKEN_CONDITIONALS=True ansible-playbook -i inventories/prod keycloak_prod.yml
 ```
 
 The `--diff` output includes `/data/keycloak/.env` when it changes, i.e. the database and admin passwords: do not share

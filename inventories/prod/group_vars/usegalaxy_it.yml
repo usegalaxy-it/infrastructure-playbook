@@ -144,6 +144,12 @@ nginx_flavor: ""
 nginx_org_repo_enabled: true
 nginx_org_package: nginx-1.30.7
 
+# Pin the TLS protocols instead of relying on nginx/OpenSSL version detection
+# (check mode uses fake versions and would drop TLSv1.3).
+nginx_conf_ssl_protocols:
+  - TLSv1.2
+  - TLSv1.3
+
 # Nginx Letsencrypt bindings
 nginx_ssl_role: usegalaxy-eu.certbot
 nginx_conf_ssl_certificate: /etc/ssl/certs/fullchain.pem
@@ -284,6 +290,10 @@ galaxy_virtualenv_command: /usr/bin/python3.13 -m venv
 #galaxy_virtualenv_python: "python3.13"
 galaxy_nonrepro_tools: "{{ galaxy_root }}/custom-tools"
 galaxy_nonrepro_commit: master
+
+# Previously passed only on the Jenkins command line (--extra-vars)
+os_env_umask: "022"            # devsec os_hardening: keep the Galaxy venv readable
+__galaxy_dir_perms: "0755"     # galaxyproject.galaxy: directory permissions
 
 # Custom override
 # Our galaxy_tool_dependency_dir is on NFS, and permissions are set in such a
