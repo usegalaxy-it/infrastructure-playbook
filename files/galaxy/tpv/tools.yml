@@ -28,6 +28,23 @@ tools:
                     if tag != pulsar_tag
                 ]
 
+  # From usegalaxy-eu (infrastructure-playbook PR #1430): fail at mapping time when the genome has more
+  # than 100K sequences, instead of running BRAKER3 for hours or days on a very fragmented assembly.
+  _basic_braker_tool:
+    abstract: true
+    rules:
+      - id: braker_genome_sequence_count_rule
+        if: |
+          retval = False
+          options = job.get_param_values(app)
+          if "genome" in options:
+            if "sequences" in options["genome"].metadata:
+              sequences = options["genome"].metadata.get("sequences")
+              retval = sequences > 100000
+          retval
+        fail: |
+          The number of sequences in your genome file is too large (>100K) for this tool.
+
   # Tools that must run in a container (Singularity). Docker is no longer used on usegalaxy.it:
   # the 'singularity' tag makes tool_defaults.yml set singularity_enabled for them.
   _basic_container_tool:
@@ -746,14 +763,12 @@ tools:
     cores: 1
 
   toolshed.g2.bx.psu.edu/repos/genouest/braker3/braker3/3.0.6.*:
-    mem: 4
-    cores: 6
+    inherits: _basic_braker_tool
     params:
       singularity_container_id_override: "docker://teambraker/braker3:v1.0.6"
 
   toolshed.g2.bx.psu.edu/repos/genouest/braker3/braker3/3.0.7.*:
-    mem: 4
-    cores: 6
+    inherits: _basic_braker_tool
     env:
       AUGUSTUS_CONFIG_PATH: "/opt/Augustus/config/"
     params:
@@ -762,16 +777,14 @@ tools:
       singularity_cleanenv: true
 
   toolshed.g2.bx.psu.edu/repos/genouest/braker3/braker3/3.0.8.*:
-    cores: 6
-    mem: 4
+    inherits: _basic_braker_tool
     params:
       singularity_container_id_override: "docker://teambraker/braker3:v3.0.7.4"
       ## This should not be needed. Why are ENVs not passed into the container?
       singularity_cleanenv: true
 
   toolshed.g2.bx.psu.edu/repos/genouest/braker3/braker3/3.0.3.*:
-    mem: 4
-    cores: 6
+    inherits: _basic_braker_tool
     params:
       singularity_container_id_override: "docker://teambraker/braker3:v.1.0.4"
 
