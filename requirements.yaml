@@ -100,7 +100,7 @@ roles:
     version: 0.4.0
   - name: usegalaxy_eu.gie_proxy
     src: https://github.com/usegalaxy-eu/ansible-gie-proxy
-    versio2: 0.2.0
+    version: 0.2.0
   - name: usegalaxy-eu.autofs
     src: https://github.com/usegalaxy-eu/ansible-autofs
     version: 1.3.0
