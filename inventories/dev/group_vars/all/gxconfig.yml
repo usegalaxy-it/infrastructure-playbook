@@ -943,6 +943,10 @@ base_app_main: &BASE_APP_MAIN
   # registering multiple accounts.  Applies mostly for the main Galaxy
   # instance. If no message specified the warning box will not be shown.
   registration_warning_message: Please register only one account - we provide this service free of charge and have limited computational resources. Multi-accounts are tracked and will be subjected to account termination and data deletion.
+  # Login page text after "Don't have an account?" (usegalaxy-it/galaxy fork option).
+  registration_disabled_message: >-
+    Sign in with the button above: your account is created automatically at your first login.
+    For help, write to usegalaxy-it@cnr.it.
 
   # User account activation feature global flag.  If set to false, the
   # rest of the Account activation configuration is ignored and user
@@ -1804,7 +1808,7 @@ base_app_main: &BASE_APP_MAIN
 
   # Allow unregistered users to create new accounts (otherwise, they
   # will have to be created by an admin).
-  allow_user_creation: true ### DISABLE LOGIN for usegalaxy.it domain connection
+  allow_user_creation: false # TEST ONLY: show the registration disabled message on the login page
 
   # Allow administrators to delete accounts.
   allow_user_deletion: true
