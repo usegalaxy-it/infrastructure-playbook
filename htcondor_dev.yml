@@ -2,8 +2,9 @@
 # This playbook install, configure and manages an HTCondor cluster (24).
 # The first time, the CM has to be run before the executors.
 - name: HTCondor installation and configuration
-  hosts: htcondor_exec
-  become: true
+  hosts: htcondor_cm:htcondor_exec
+  # CM first (a new pool needs it before the executors), then all executors together
+  serial: [1, "100%"]
 
   handlers:
     - name: Reload HTCondor
