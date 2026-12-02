@@ -1,20 +1,20 @@
 # Tools that must keep running with Conda, now and after the switch to Singularity + CVMFS (TODO-024).
 # Loaded after tools.yml and singularity_tools.yml, so it wins over both.
-# '_conda_legacy' rejects the singularity destinations, so these tools stay on condor_tpv (Conda).
+# '_conda_legacy' sets the conda_legacy context flag: the 'container' rule in tool_defaults.yml then
+# never enables Singularity for these tools, so they run with Conda on condor_tpv.
 # Do not list here a tool that must run in a container (singularity_tools.yml): this file would win
 # and send it back to Conda.
 #
 # Today (Conda default) this changes nothing for the tools listed here, except that their old
 # 'require: [conda, singularity]' rules are gone from tools.yml (UG-112: no destination had the conda tag).
-# At the switch, tool_defaults.yml will require the 'singularity' tag by default and this file keeps
+# At the switch, tool_defaults.yml will enable Singularity by default and this file keeps
 # the listed tools on Conda. To move a tool to Singularity: test it in the container, then comment
 # its entry out.
 tools:
   _conda_legacy:
     abstract: true
-    scheduling:
-      reject:
-        - singularity
+    context:
+      conda_legacy: true
 
   ##### usegalaxy.eu conda_in_container (94 patterns, 146 installed tool versions)
   # https://github.com/usegalaxy-eu/infrastructure-playbook/blob/master/files/galaxy/tpv/conda_in_container.yml.j2
