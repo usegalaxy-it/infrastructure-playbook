@@ -27,7 +27,7 @@ global:
 destinations:
   # - TPV does not regex-match destination names: list each destination.
   # - condor_upload is left out on purpose (max_accepted_mem 10).
-  condor_singularity:
+  condor_tpv:
     resubmit: &oom_retry_policy
       oom_retry:
         condition: memory_limit_reached and attempt <= 3
@@ -65,8 +65,3 @@ destinations:
               raise TryNextDestinationOrFail("Destination cannot accommodate OOM retry resources")
 
           entity.mem = resources.mem
-  condor_tpv:
-    resubmit: *oom_retry_policy
-    rules:
-      - *oom_resubmit_persist_oom_mem_scale
-      - *oom_resubmit_increase_memory
