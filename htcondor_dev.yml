@@ -3,6 +3,7 @@
 # The first time, the CM has to be run before the executors.
 - name: HTCondor installation and configuration
   hosts: htcondor_cm:htcondor_exec
+  become: true
   # CM first (a new pool needs it before the executors), then all executors together
   serial: [1, "100%"]
 
