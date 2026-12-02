@@ -209,7 +209,7 @@ gie_proxy_install_pgnative: "{{ (gie_proxy_install | bool) and (gie_proxy_setup_
 
 # gxadmin
 postgres_user: galaxy
-postgres_host: "{{ groups['database'][0] }}"
+postgres_host: {{ _galaxy_db_host }} 
 postgres_port: 5432
 
 # Slurp script

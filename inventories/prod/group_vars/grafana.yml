@@ -166,7 +166,33 @@ grafana_internal_datasources:
     isDefault: true
     jsonData: {dbName: status, httpMode: GET}
     secureJsonData: {password: "{{ influxdb.grafana_internal.password }}"}
-
+  - name: Galaxy
+    uid: P9B81C0353945995B
+    type: influxdb
+    access: proxy
+    url: "{{ _influx_url }}"
+    user: "{{ influxdb.grafana_internal.username }}"
+    editable: false
+    jsonData: {dbName: galaxy, httpMode: GET}
+    secureJsonData: {password: "{{ influxdb.grafana_internal.password }}"}
+  - name: InfluxDB - internal
+    uid: P97EDD1499B7D2981
+    type: influxdb
+    access: proxy
+    url: "{{ _influx_url }}"
+    user: "{{ influxdb.grafana_internal.username }}"
+    editable: false
+    jsonData: {dbName: _internal, httpMode: GET}
+    secureJsonData: {password: "{{ influxdb.grafana_internal.password }}"}
+  - name: Galaxy Historical
+    uid: PEBD82B4560F292BD
+    type: influxdb
+    access: proxy
+    url: "{{ _influx_url }}"
+    user: "{{ influxdb.grafana_internal.username }}"
+    editable: false
+    jsonData: {dbName: galaxy_stats, httpMode: GET}
+    secureJsonData: {password: "{{ influxdb.grafana_internal.password }}"}
 
 # ---------- prod only ----------
 grafana_public_name: "stats.usegalaxy.it"   # TODO: final name
