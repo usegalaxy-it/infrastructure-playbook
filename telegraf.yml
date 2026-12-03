@@ -5,6 +5,7 @@
   vars_files:
     - "secret_group_vars/all.yml"
     - "{{ stats_secrets_file }}"
+    - "{{ db_secrets_file }}"
   pre_tasks:
     - name: Trust internal CA
       ansible.builtin.include_tasks: trust_internal_ca.yml
@@ -12,6 +13,18 @@
   roles:
     - dj-wasabi.telegraf
   post_tasks:
+    # Password for the gxadmin exec plugins (Galaxy VM only, see
+    # telegraf_gxadmin_env in the usegalaxy_it group_vars)
+    - name: pgpass for the telegraf user
+      ansible.builtin.copy:
+        content: "{{ postgres_host }}:{{ postgres_port }}:*:{{ postgres_user }}:{{ postgres_pass }}\n"
+        dest: /etc/telegraf/.pgpass
+        owner: telegraf
+        group: telegraf
+        mode: "0600"
+      no_log: true
+      when: inventory_hostname in groups['usegalaxy_it']
+
     - name: Restart telegraf if the trusted CAs changed
       ansible.builtin.systemd:
         name: telegraf

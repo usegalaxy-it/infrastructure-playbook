@@ -100,6 +100,8 @@ grafana_plugins: []
 
 # Dashboards as code: the .json files in this repo directory are provisioned
 grafana_dashboards_dir: "{{ playbook_dir }}/files/grafana/dashboards"
+# Remove from Grafana the dashboards that are no longer in the repo
+grafana_provisioning_synced: true
 
 # Datasources (provisioning). The uids are fixed: dashboards look datasources up by uid.
 # The internal CA is in the VM trust store (trust_ca.yml), so no tlsCACert is needed.

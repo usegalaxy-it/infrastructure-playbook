@@ -461,3 +461,40 @@ rabbitmq_url: "{{ hostvars[groups['rabbitmq'][0]]['ansible_host'] }}"
 
 # Redis
 redis_connection_string: "redis://:{{ redis_requirepass }}@{{ rabbitmq_url }}:6379/0"
+
+## Telegraf
+telegraf_plugins_extra:
+  listen_galaxy_routes:
+    plugin: "statsd"
+    config:
+      - service_address = "127.0.0.1:8125"
+      - percentiles = [90]
+      - metric_separator = "."
+      - allowed_pending_messages = 10000
+      - percentile_limit = 100
+  gxadmin_queue:
+    plugin: "exec"
+    config:
+      - commands = [["/usr/bin/gxadmin", "iquery", "queue-overview", "--short-tool-id"]]
+      - environment = {{ telegraf_gxadmin_env | to_json }}
+      - data_format = "influx"
+      - interval = "1m"
+      - timeout = "50s"
+  gxadmin_uploads:
+    plugin: "exec"
+    config:
+      - commands = [["/usr/bin/gxadmin", "iquery", "upload-gb-in-past-hour"]]
+      - environment = {{ telegraf_gxadmin_env | to_json }}
+      - data_format = "influx"
+      - interval = "1h"
+      - timeout = "5m"
+
+# Environment for the gxadmin exec plugins (password in /etc/telegraf/.pgpass,
+# written by hxr.postgres-connection in telegraf.yml)
+telegraf_gxadmin_env:
+  - "PGHOST={{ postgres_host }}"
+  - "PGPORT={{ postgres_port }}"
+  - "PGUSER={{ postgres_user }}"
+  - "PGDATABASE={{ _galaxy_db_name }}"
+  - "PGPASSFILE=/etc/telegraf/.pgpass"
+  - "GDPR_MODE=1"

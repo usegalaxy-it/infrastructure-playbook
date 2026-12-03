@@ -47,22 +47,3 @@
   when: _grafana_internal_dashboards is changed or _grafana_internal_provider is changed
   no_log: true
 
-# Public org dashboards are copied by the grafana.grafana role, which never
-# removes files: delete the ones that are no longer in files/grafana/dashboards/.
-# Grafana then removes those dashboards from the public org.
-- name: Grafana orgs | public dashboards on the VM
-  ansible.builtin.find:
-    paths: /var/lib/grafana/dashboards
-    patterns: "*.json"
-  register: _grafana_public_dashboards_vm
-
-- name: Grafana orgs | remove public dashboards no longer in the repo
-  ansible.builtin.file:
-    path: "{{ item.path }}"
-    state: absent
-  loop: "{{ _grafana_public_dashboards_vm.files }}"
-  loop_control:
-    label: "{{ item.path | basename }}"
-  when: >-
-    (item.path | basename) not in
-    (lookup('ansible.builtin.fileglob', playbook_dir ~ '/files/grafana/dashboards/*.json', wantlist=True) | map('basename') | list)
