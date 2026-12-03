@@ -18,11 +18,14 @@ destinations:
       # singularity_enabled is set per job in tool_defaults.yml (Conda stays the default).
       # $default_file_path (Galaxy file_path, /data/share/datasets) holds the input
       # datasets and, without outputs_to_working_directory, the outputs too: mount it rw.
+      # /tmp in the container is the job tmp dir (node-local, under $_CONDOR_SCRATCH_DIR), as on
+      # usegalaxy-eu: without it /tmp is read-only and tools writing there fail.
       singularity_volumes: "$_CONDOR_SCRATCH_DIR:rw,
         $job_directory:rw,
         $tool_directory:ro,
         $job_directory/outputs:rw,
         $working_directory:rw,
+        $_GALAXY_JOB_TMP_DIR:/tmp:rw,
         {{ galaxy_share_path }}/datasets:rw,
         {{ galaxy_share_path }}/datasets_uuid:rw,
         /cvmfs/data.galaxyproject.org:ro"
