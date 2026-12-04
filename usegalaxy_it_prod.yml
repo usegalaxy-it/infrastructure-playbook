@@ -54,6 +54,10 @@
     - debug:
         msg: '{{ handy_groups }}'
     # end galaxy user setup
+    - name: Resolve own hostname to the internal IP (HTCondor tools, e.g. condor_q -name)
+      ansible.builtin.lineinfile:
+        path: /etc/hosts
+        line: "{{ ansible_facts['default_ipv4']['address'] }} {{ ansible_facts['hostname'] }}"
     - name: Enable epel-release for python3-virtualenv
       ansible.builtin.dnf:
         name: epel-release

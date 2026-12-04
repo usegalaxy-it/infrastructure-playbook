@@ -501,13 +501,6 @@ telegraf_plugins_extra:
         - timestamp = "day"
         - withdbname = false
         - sqlquery = "SELECT COALESCE(state, 'unknown') AS state, COALESCE(substring(tool_id from '/repos/[^/]+/[^/]+/([^/]+)/'), tool_id) AS tool, COALESCE(destination_id, 'none') AS destination_id, count(*) AS count, date_trunc('day', create_time) AT TIME ZONE 'UTC' AS day FROM job WHERE create_time >= date_trunc('day', now() AT TIME ZONE 'UTC') - interval '2 days' GROUP BY 1, 2, 3, 5"
-  monitor_condor_util:
-    plugin: "exec"
-    config:
-      - commands = [["sudo", "/usr/bin/monitor-condor-utilisation"]]
-      - data_format = "influx"
-      - interval = "1m"
-      - timeout = "10s"
   monitor_condor_util_split:
     plugin: "exec"
     config:
@@ -522,10 +515,26 @@ telegraf_plugins_extra:
       - data_format = "influx"
       - interval = "1m"
       - timeout = "10s"
-  monitor_condor_hosts:
+  htcondor_nodes:
     plugin: "exec"
     config:
-      - commands = [["sudo", "/usr/bin/monitor-condor-hosts", "--schedd", "usegalaxy-galaxy"]]
+      - commands = [["/usr/bin/condor_status", "-constraint", "SlotType == \"Partitionable\"", "-af:t", "Machine", "GalaxyGroup", "TotalSlotCpus", "Cpus", "TotalSlotMemory", "Memory", "NumDynamicSlots"]]
+      - data_format = "csv"
+      - csv_delimiter = "\t"
+      - csv_header_row_count = 0
+      - csv_column_names = ["node", "group", "cpus_total", "cpus_free", "memory_total_mb", "memory_free_mb", "jobs"]
+      - csv_column_types = ["string", "string", "int", "int", "int", "int", "int"]
+      - csv_tag_columns = ["node", "group"]
+      - name_override = "htcondor_node"
+      - interval = "1m"
+      - timeout = "10s"
+  # Disabled: condor_q -name needs a domain name for the pool (see to-do with Marco).
+  # Remove "state: absent" once DEFAULT_DOMAIN_NAME is set. TODO
+  monitor_condor_hosts:
+    state: absent
+    plugin: "exec"
+    config:
+      - commands = [["sudo", "/usr/bin/monitor-condor-hosts", "--schedd", "{{ ansible_facts['hostname'] }}"]]
       - data_format = "influx"
       - interval = "1m"
       - timeout = "10s"

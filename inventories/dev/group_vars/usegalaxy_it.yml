@@ -529,7 +529,7 @@ telegraf_plugins_extra:
     state: absent
     plugin: "exec"
     config:
-      - commands = [["sudo", "/usr/bin/monitor-condor-hosts", "--schedd", "usegalaxy-galaxy"]]
+      - commands = [["sudo", "/usr/bin/monitor-condor-hosts", "--schedd", "{{ ansible_facts['hostname'] }}"]]
       - data_format = "influx"
       - interval = "1m"
       - timeout = "10s"
