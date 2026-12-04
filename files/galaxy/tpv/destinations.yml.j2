@@ -12,6 +12,11 @@ destinations:
         value: "{{ galaxy_data_path }}/singularity_cache"
       - name: SINGULARITY_CACHEDIR
         value: "{{ galaxy_data_path }}/singularity_cache"
+      # HTCondor jobs inherit the handler environment (getenv = true). The handler sets MAGIC
+      # to the magic.mgc of the Galaxy venv (pylibmagic, imported by galaxy.datatypes.sniff):
+      # tools whose Conda env has an older libmagic fail to load it (e.g. snpEff_build_gb 4.3,
+      # "File 5.32 supports only version 14 magic files"). Containers start with a clean env.
+      - execute: unset MAGIC
     params:
       submit_request_cpus: "{cores}"
       submit_request_memory: "{mem}G"
