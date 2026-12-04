@@ -85,6 +85,7 @@ grafana_ini:
     # to no role (Viewer).
     role_attribute_path: >-
       contains(['{{ grafana_secrets.github_admins | join("', '") }}'], login) && 'Admin' || 'Editor'
+    org_mapping: "*:{{ grafana_public_org }}:Editor *:{{ grafana_internal_org }}:Editor"
     # refuse the login instead of falling back to Viewer if no role is found
     role_attribute_strict: true
   panels:

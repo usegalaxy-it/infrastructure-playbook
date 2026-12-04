@@ -195,13 +195,13 @@
     },
     {
       "id": 21,
-      "type": "gauge",
-      "title": "Slots claimed",
-      "description": "Share of HTCondor slots claimed, per GalaxyGroup.",
+      "type": "stat",
+      "title": "Jobs running",
       "datasource": {
         "type": "influxdb",
         "uid": "P9B81C0353945995B"
       },
+      "description": "Jobs running on the execute nodes, per GalaxyGroup (HTCondor dynamic slots).",
       "gridPos": {
         "h": 7,
         "w": 8,
@@ -218,33 +218,19 @@
           "rawQuery": true,
           "resultFormat": "time_series",
           "alias": "$tag_group",
-          "query": "SELECT last(\"claimed_slots\") / last(\"total_slots\") * 100 FROM \"htcondor_cluster_usage\" WHERE \"classad\" = '\\'cluster\\'' AND $timeFilter GROUP BY time($__interval), \"group\" fill(previous)"
+          "query": "SELECT sum(\"j\") FROM (SELECT last(\"jobs\") AS \"j\" FROM \"htcondor_node\" WHERE $timeFilter GROUP BY time($__interval), \"group\", \"node\" fill(previous)) WHERE $timeFilter GROUP BY time($__interval), \"group\""
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "percent",
-          "min": 0,
-          "max": 100,
+          "unit": "short",
           "decimals": 0,
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 70
-              },
-              {
-                "color": "red",
-                "value": 90
-              }
-            ]
-          },
-          "noValue": "0"
+          "min": 0,
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
         },
         "overrides": []
       },
@@ -256,9 +242,11 @@
           "fields": "",
           "values": false
         },
-        "showThresholdMarkers": true,
-        "showThresholdLabels": false,
-        "orientation": "auto"
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "value_and_name",
+        "orientation": "vertical",
+        "justifyMode": "center"
       }
     },
     {
