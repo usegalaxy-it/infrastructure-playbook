@@ -548,3 +548,10 @@ telegraf_gxadmin_env:
   - "PGDATABASE={{ _galaxy_db_name }}"
   - "PGPASSFILE=/etc/telegraf/.pgpass"
   - "GDPR_MODE=1"
+
+## OIDC login (Keycloak), rendered in templates/galaxy/config/oidc_backends_config.xml
+galaxy_oidc_keycloak:
+  realm_url: https://auth.elixirservices.it/realms/usegalaxy_it_dev
+  client_id: "{{ auth_elixirservices_it.usegalaxy_it_prod.client_id }}"
+  client_secret: "{{ auth_elixirservices_it.usegalaxy_it_prod.client_secret }}"
+  redirect_uri: https://usegalaxy.it/authnz/keycloak/callback
