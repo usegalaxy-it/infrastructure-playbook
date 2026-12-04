@@ -483,6 +483,18 @@ telegraf_plugins_extra:
       - data_format = "influx"
       - interval = "1h"
       - timeout = "5m"
+  galaxy_jobs_daily:
+    plugin: "postgresql_extensible"
+    config:
+      - address = "host={{ postgres_host }} port={{ postgres_port }} user={{ postgres_user }} dbname={{ _galaxy_db_name }} passfile=/etc/telegraf/.pgpass sslmode=disable"
+      - interval = "1h"
+    queries:
+      jobs:
+        - measurement = "jobs.daily"
+        - tagvalue = "state,tool,destination_id"
+        - timestamp = "day"
+        - withdbname = false
+        - sqlquery = "SELECT COALESCE(state, 'unknown') AS state, COALESCE(substring(tool_id from '/repos/[^/]+/[^/]+/([^/]+)/'), tool_id) AS tool, COALESCE(destination_id, 'none') AS destination_id, count(*) AS count, date_trunc('day', create_time) AT TIME ZONE 'UTC' AS day FROM job WHERE create_time >= date_trunc('day', now() AT TIME ZONE 'UTC') - interval '2 days' GROUP BY 1, 2, 3, 5"
 
 # Environment for the gxadmin exec plugins (password in /etc/telegraf/.pgpass,
 # written by hxr.postgres-connection in telegraf.yml)

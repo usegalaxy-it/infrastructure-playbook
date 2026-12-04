@@ -89,6 +89,9 @@ grafana_ini:
     role_attribute_strict: true
   panels:
     disable_sanitize_html: true
+  dashboards:
+    # Home page: the public "Galaxy" dashboard, copied there by the grafana.grafana role
+    default_home_dashboard_path: /var/lib/grafana/dashboards/galaxy.json
   unified_alerting:
     enabled: true
     execute_alerts: true
