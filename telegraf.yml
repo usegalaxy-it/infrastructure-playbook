@@ -10,8 +10,15 @@
     - name: Trust internal CA
       ansible.builtin.include_tasks: trust_internal_ca.yml
       when: internal_ca_dir is defined
+    - name: Expected HTCondor execute nodes, read by monitor-condor-hosts
+      ansible.builtin.copy:
+        content: "{% for h in groups['htcondor_exec'] %}{{ h }}\n{% endfor %}"
+        dest: /etc/condor-expected-hosts
+        mode: "0644"
+      when: inventory_hostname in groups['usegalaxy_it']
   roles:
     - dj-wasabi.telegraf
+    - hxr.monitor-cluster
   post_tasks:
     # Password for the gxadmin exec plugins (Galaxy VM only, see
     # telegraf_gxadmin_env in the usegalaxy_it group_vars)
