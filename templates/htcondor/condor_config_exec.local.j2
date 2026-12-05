@@ -31,7 +31,5 @@ STARTD.PROPORTIONAL_SWAP_ASSIGNMENT = True
 # Galaxy tags
 GalaxyTraining = {{ training }}
 GalaxyGroup = "{{ group }}"
-GalaxyCluster = none
-GalaxyDockerHack = {{ docker_hack }}
-STARTD_ATTRS = GalaxyTraining, GalaxyGroup, GalaxyCluster, GalaxyDockerHack
+STARTD_ATTRS = GalaxyTraining, GalaxyGroup
 Rank = StringListMember(MY.GalaxyGroup, TARGET.Group)
