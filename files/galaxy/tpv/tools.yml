@@ -544,13 +544,12 @@ tools:
       prefer:
         - condor-tpv
     env:
-      _JAVA_OPTIONS: -XX:MaxPermSize=2G -Xmx{int(mem)}G -Xms1G -Djava.io.tmpdir=/data/2/galaxy_db/tmp -Duser.home=/data/2/galaxy_db/tmp
+      # Same value as tool_defaults.yml. Repeated on the Java tools below because the shared TPV DB
+      # sets its own _JAVA_OPTIONS for them (-Xmx = all of mem, no tmpdir), which would win over
+      # the default. Old values had -XX:MaxPermSize (JVM refuses to start on Java >= 17) and EU
+      # tmp paths (/data/2/galaxy_db/tmp) that do not exist here.
+      _JAVA_OPTIONS: "-Xmx{round(mem*0.9*1024)}m -Xms256m -Djava.io.tmpdir=$_GALAXY_JOB_TMP_DIR"
     rules:
-      - if: helpers.tool_version_gte(tool, '2.15.1')
-        # see usegalaxy-eu/issues#473: https://github.com/usegalaxy-eu/issues/issues/473
-        env:
-          _JAVA_OPTIONS: -Xmx{int(mem)}G -Xms1G -Djava.io.tmpdir=/data/2/galaxy_db/tmp -Duser.home=/data/2/galaxy_db/tmp
-
       - if: input_size < 0.1
         cores: 1
         mem: 4
@@ -606,7 +605,7 @@ tools:
     cores: 8
     mem: 20
     env:
-      _JAVA_OPTIONS: -Xmx{int(mem)}G -Xms1G
+      _JAVA_OPTIONS: "-Xmx{round(mem*0.9*1024)}m -Xms256m -Djava.io.tmpdir=$_GALAXY_JOB_TMP_DIR"
 
   toolshed.g2.bx.psu.edu/repos/bgruening/diamond/diamond/.*:
     cores: 6
@@ -656,10 +655,10 @@ tools:
     inherits: basic_numba_tool
   toolshed.g2.bx.psu.edu/repos/galaxyp/openms_msgfplusadapter/MSGFPlusAdapter/.*:
     env:
-      _JAVA_OPTIONS: -XX:MaxPermSize=2G -Xmx6G -Xms1G -Djava.io.tmpdir=/data/2/galaxy_db/tmp -Duser.home=/data/2/galaxy_db/tmp
+      _JAVA_OPTIONS: "-Xmx{round(mem*0.9*1024)}m -Xms256m -Djava.io.tmpdir=$_GALAXY_JOB_TMP_DIR"
   toolshed.g2.bx.psu.edu/repos/iracooke/msgfplus/msgfplus/.*:
     env:
-      _JAVA_OPTIONS: -XX:MaxPermSize=2G -Xmx6G -Xms1G -Djava.io.tmpdir=/data/2/galaxy_db/tmp -Duser.home=/data/2/galaxy_db/tmp
+      _JAVA_OPTIONS: "-Xmx{round(mem*0.9*1024)}m -Xms256m -Djava.io.tmpdir=$_GALAXY_JOB_TMP_DIR"
   toolshed.g2.bx.psu.edu/repos/bgruening/repeat_masker/repeatmasker_wrapper/.*:
     rules:
       - if: helpers.tool_version_gte(tool, '4.1.5')
@@ -672,27 +671,27 @@ tools:
         cores: 4
   toolshed.g2.bx.psu.edu/repos/galaxyp/reactome_pathwaymatcher/reactome_pathwaymatcher/.*:
     env:
-      _JAVA_OPTIONS: -XX:MaxPermSize=2G -Xmx17G -Xms1G -Djava.io.tmpdir=/data/2/galaxy_db/tmp
+      _JAVA_OPTIONS: "-Xmx{round(mem*0.9*1024)}m -Xms256m -Djava.io.tmpdir=$_GALAXY_JOB_TMP_DIR"
 
   toolshed.g2.bx.psu.edu/repos/iuc/bbtools_callvariants/bbtools_callvariants/.*:
     env:
-      _JAVA_OPTIONS: -XX:MaxPermSize=2G -Xmx15G -Xms1G -Djava.io.tmpdir=/data/2/galaxy_db/tmp
+      _JAVA_OPTIONS: "-Xmx{round(mem*0.9*1024)}m -Xms256m -Djava.io.tmpdir=$_GALAXY_JOB_TMP_DIR"
 
   toolshed.g2.bx.psu.edu/repos/crs4/prokka/prokka/.*:
     env:
-      _JAVA_OPTIONS: -XX:MaxPermSize=2G -Xmx15G -Xms1G -Djava.io.tmpdir=/data/2/galaxy_db/tmp
+      _JAVA_OPTIONS: "-Xmx{round(mem*0.9*1024)}m -Xms256m -Djava.io.tmpdir=$_GALAXY_JOB_TMP_DIR"
 
   toolshed.g2.bx.psu.edu/repos/devteam/picard/picard_SortSam/.*:
     env:
-      _JAVA_OPTIONS: -Xmx4G -Xms1G -Djava.io.tmpdir=/data/2/galaxy_db/tmp
+      _JAVA_OPTIONS: "-Xmx{round(mem*0.9*1024)}m -Xms256m -Djava.io.tmpdir=$_GALAXY_JOB_TMP_DIR"
 
   toolshed.g2.bx.psu.edu/repos/galaxyp/peptideshaker/peptide_shaker/.*:
     env:
-      _JAVA_OPTIONS: -XX:MaxPermSize=4G -Xmx120G -Xms4G -Djava.io.tmpdir=/data/2/galaxy_db/tmp
+      _JAVA_OPTIONS: "-Xmx{round(mem*0.9*1024)}m -Xms256m -Djava.io.tmpdir=$_GALAXY_JOB_TMP_DIR"
 
   toolshed.g2.bx.psu.edu/repos/iuc/migmap/migmap/.*:
     env:
-      _JAVA_OPTIONS: -XX:MaxPermSize=6G -Xmx14G -Xms1G -Djava.io.tmpdir=/data/2/galaxy_db/tmp
+      _JAVA_OPTIONS: "-Xmx{round(mem*0.9*1024)}m -Xms256m -Djava.io.tmpdir=$_GALAXY_JOB_TMP_DIR"
 
   toolshed.g2.bx.psu.edu/repos/iuc/scanpy_cluster_reduce_dimension/scanpy_cluster_reduce_dimension/.*:
     inherits: basic_numba_tool
@@ -714,22 +713,22 @@ tools:
 
   toolshed.g2.bx.psu.edu/repos/devteam/sam_merge/sam_merge2/.*:
     env:
-      _JAVA_OPTIONS: -XX:MaxPermSize=2G -Xmx15G -Xms1G -Djava.io.tmpdir=/data/2/galaxy_db/tmp
+      _JAVA_OPTIONS: "-Xmx{round(mem*0.9*1024)}m -Xms256m -Djava.io.tmpdir=$_GALAXY_JOB_TMP_DIR"
 
   toolshed.g2.bx.psu.edu/repos/galaxyp/peptideshaker/search_gui/.*:
     env:
-      _JAVA_OPTIONS: -XX:MaxPermSize=2G -Xmx6G -Xms1G -Djava.io.tmpdir=/data/2/galaxy_db/tmp -Duser.home=/data/2/galaxy_db/tmp
+      _JAVA_OPTIONS: "-Xmx{round(mem*0.9*1024)}m -Xms256m -Djava.io.tmpdir=$_GALAXY_JOB_TMP_DIR"
 
   toolshed.g2.bx.psu.edu/repos/pjbriggs/trimmomatic/trimmomatic/.*:
     env:
-      _JAVA_OPTIONS: -Xmx6G -Xms1G -Djava.io.tmpdir=/data/2/galaxy_db/tmp -Duser.home=/data/2/galaxy_db/tmp
+      _JAVA_OPTIONS: "-Xmx{round(mem*0.9*1024)}m -Xms256m -Djava.io.tmpdir=$_GALAXY_JOB_TMP_DIR"
 
   toolshed.g2.bx.psu.edu/repos/iuc/unicycler/unicycler/.*:
     cores: 24
     mem: 80
     env:
       TERM: vt100
-      _JAVA_OPTIONS: -XX:MaxPermSize=2G -Xmx6G -Xmx{int(mem)}G -Xms1G -Djava.io.tmpdir=/data/2/galaxy_db/tmp -Duser.home=/data/2/galaxy_db/tmp
+      _JAVA_OPTIONS: "-Xmx{round(mem*0.9*1024)}m -Xms256m -Djava.io.tmpdir=$_GALAXY_JOB_TMP_DIR"
     scheduling:
       accept:
         - pulsar
