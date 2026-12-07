@@ -109,8 +109,6 @@
       set_fact:
         htcondor_password: '{{ htcondor_prod.password }}'
     - debug:
-        msg: '{{ htcondor_password }}'
-    - debug:
         msg: '{{ htcondor_daemons | json_query("@") | join(", ") }}'
     # HTCondor
     - name: Ensure the HTCondor configuration directory exists.
