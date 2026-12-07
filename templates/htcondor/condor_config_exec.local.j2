@@ -31,5 +31,8 @@ STARTD.PROPORTIONAL_SWAP_ASSIGNMENT = True
 # Galaxy tags
 GalaxyTraining = {{ training }}
 GalaxyGroup = "{{ group }}"
-STARTD_ATTRS = GalaxyTraining, GalaxyGroup
+# Big-memory node: set bigmem=true on the host in the inventory. Required by the jobs that need it
+# (TPV tools.yml), avoided by the other jobs while other nodes have room (rank in TPV destinations).
+GalaxyBigMem = {{ bigmem | default(false) | bool | string }}
+STARTD_ATTRS = GalaxyTraining, GalaxyGroup, GalaxyBigMem
 Rank = StringListMember(MY.GalaxyGroup, TARGET.Group)

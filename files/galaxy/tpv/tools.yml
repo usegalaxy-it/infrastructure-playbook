@@ -435,6 +435,13 @@ tools:
         mem: 350
       - if: input_size >= 60
         fail: Too much data, please don't use Spades for this
+      # Users with a large-memory grant (Galaxy role, managed from the admin UI): 500 GB, only on
+      # the big-memory worker node (GalaxyBigMem). Last rule, so it overrides the size rules.
+      - if: user is not None and any(r.name == "metaspades-large-mem" for r in user.all_roles() if not r.deleted)
+        cores: 16
+        mem: 500
+        execute: |
+          entity.params['requirements'] = '(GalaxyGroup == "compute") && (GalaxyBigMem =?= True)'
 
   toolshed.g2.bx.psu.edu/repos/nml/spades/spades/.*:
     cores: 2

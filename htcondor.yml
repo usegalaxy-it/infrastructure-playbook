@@ -26,8 +26,6 @@
       ansible.builtin.set_fact:
         htcondor_password: '{{ htcondor_prod.password }}'
     - debug:
-        msg: '{{ htcondor_password }}'
-    - debug:
         msg: '{{ htcondor_daemons | json_query("@") | join(", ") }}' 
 
     - name: Set HTCondor hostname

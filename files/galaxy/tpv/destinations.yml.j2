@@ -175,6 +175,12 @@ destinations:
     max_accepted_mem: 1000
     min_accepted_gpus: 0
     max_accepted_gpus: 0
+    params:
+      # Prefer the other worker nodes: the big-memory node (GalaxyBigMem, see
+      # templates/htcondor/condor_config_exec.local.j2) is kept free for the jobs that require it
+      # (metaspades for the metaspades-large-mem role, tools.yml) and used by other jobs only
+      # when the rest of the cluster is full.
+      rank: "ifThenElse(GalaxyBigMem =?= True, 0, 1)"
     scheduling:
       accept:
         - conda
