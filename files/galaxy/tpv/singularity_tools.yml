@@ -26,6 +26,10 @@ tools:
   'toolshed.g2.bx.psu.edu/repos/galaxyp/eggnog_mapper/eggnog_mapper/.*': {scheduling: {require: [singularity]}}
   'toolshed.g2.bx.psu.edu/repos/iuc/funannotate_clean/funannotate_clean/.*': {scheduling: {require: [singularity]}}
   'toolshed.g2.bx.psu.edu/repos/iuc/funannotate_predict/funannotate_predict/.*': {scheduling: {require: [singularity]}}
+  # Trinity 2.9.1 tools: their conda envs (python 3.7, openssl 1.0) got salmon 2.8, which breaks
+  # --minAssignedFrags, and cannot be moved back to salmon 1.x with --freeze-installed (unsatisfiable).
+  # Use the BioContainers images, built and frozen with a compatible salmon. 2.15.1 stays on conda (env fixed 07/12).
+  'toolshed.g2.bx.psu.edu/repos/iuc/trinity[a-z_]*/trinity[a-z_]*/2\.9\.1.*': {scheduling: {require: [singularity]}}
   'toolshed.g2.bx.psu.edu/repos/iuc/kraken2/kraken2/.*': {scheduling: {require: [singularity]}}
   'toolshed.g2.bx.psu.edu/repos/ebi-gxa/scanpy_compute_graph/scanpy_compute_graph/.*': {scheduling: {require: [singularity]}}
   'toolshed.g2.bx.psu.edu/repos/ebi-gxa/scanpy_filter_cells/scanpy_filter_cells/.*': {scheduling: {require: [singularity]}}
