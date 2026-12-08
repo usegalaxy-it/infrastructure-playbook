@@ -911,10 +911,6 @@ tools:
       singularity_run_extra_arguments: "--env GENEMARK_PATH=/usr/local/tools/genemark/etp.for_braker/bin/gmes/"
       singularity_no_mount: null
 
-  toolshed.g2.bx.psu.edu/repos/iuc/kraken2/kraken2/.*:
-    cores: 2
-    mem: 70
-
   toolshed.g2.bx.psu.edu/repos/bgruening/omark/omark/.*:
     cores: 8
     mem: 4
