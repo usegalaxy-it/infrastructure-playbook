@@ -47,6 +47,7 @@ tools:
   'toolshed.g2.bx.psu.edu/repos/rnateam/chipseeker/.*': {scheduling: {require: [singularity]}} # broken conda mulled env (UG-027)
   'toolshed.g2.bx.psu.edu/repos/bgruening/mitohifi/mitohifi/.*': {scheduling: {require: [singularity]}} # image not from BioContainers
   'toolshed.g2.bx.psu.edu/repos/bgruening/mgnify_seqprep/mgnify_seqprep/.*': {scheduling: {require: [singularity]}} # container-only (rz9082/seqprep:v1.2-mgnify-v5.0), no Conda requirement
+  'toolshed.g2.bx.psu.edu/repos/richard-burhans/ncbi_fcs_adaptor/ncbi_fcs_adaptor/.*': {scheduling: {require: [singularity]}} # container-only (docker ncbi/fcs-adaptor), no Conda requirement (TEST-038)
   'toolshed.g2.bx.psu.edu/repos/iuc/medaka_variant/medaka_variant/1\.3\.2.*': {scheduling: {require: [singularity]}} # medaka 1.3.2 needs tensorflow 2.2, no longer on conda-forge: env cannot be built
   'toolshed.g2.bx.psu.edu/repos/iuc/medaka_variant_pipeline/medaka_variant_pipeline/1\.3\.2.*': {scheduling: {require: [singularity]}} # same env as medaka_variant 1.3.2 (__medaka@1.3.2)
   'toolshed.g2.bx.psu.edu/repos/galaxyp/msconvert/msconvert/.*': {scheduling: {require: [singularity]}} # container only (07/11)
