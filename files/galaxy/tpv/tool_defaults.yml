@@ -38,6 +38,12 @@ tools:
       reject:
         - offline # reject offline destinations. 
     rules:  # executed in order
+      # Anonymous users cannot run jobs (uploads included); they can only browse (require_login: false
+      # in prod gxconfig.yml). Same rule as usegalaxy.be (templates/galaxy/config/tpv/tool_defaults.yml.j2).
+      - id: requires_login
+        if: not user
+        fail: |
+          You must be logged in to use this Galaxy instance. Please log in or register.
       - id: jobs_cluster_group_compute
         if: "True"
         execute: |
