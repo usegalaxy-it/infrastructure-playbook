@@ -113,8 +113,6 @@
       set_fact:
         htcondor_password: '{{ htcondor_prod.password }}'
     - debug:
-        msg: '{{ htcondor_password }}'
-    - debug:
         msg: '{{ htcondor_daemons | json_query("@") | join(", ") }}'
     # HTCondor
     - name: Ensure the HTCondor configuration directory exists.
@@ -254,7 +252,11 @@
     - geerlingguy.docker 
 
     ## HTCondor Cluster setup
-    - usegalaxy-eu.ansible-htcondor-grycap
+    # Temporarily disabled: the role downloads the HTCondor GPG key and repo RPM from
+    # research.cs.wisc.edu, which times out intermittently and fails the play. HTCondor is
+    # already installed and configured on this host. Re-enable once the download is reliable
+    # or the role skips these tasks when the repo is already present.
+    # - usegalaxy-eu.ansible-htcondor-grycap
 
     ## Misc.
     - role: hxr.galaxy-nonreproducible-tools 

@@ -12,17 +12,25 @@ destinations:
         value: "{{ galaxy_data_path }}/singularity_cache"
       - name: SINGULARITY_CACHEDIR
         value: "{{ galaxy_data_path }}/singularity_cache"
+      # HTCondor jobs inherit the handler environment (getenv = true). The handler sets MAGIC
+      # to the magic.mgc of the Galaxy venv (pylibmagic, imported by galaxy.datatypes.sniff):
+      # tools whose Conda env has an older libmagic fail to load it (e.g. snpEff_build_gb 4.3,
+      # "File 5.32 supports only version 14 magic files"). Containers start with a clean env.
+      - execute: unset MAGIC
     params:
       submit_request_cpus: "{cores}"
       submit_request_memory: "{mem}G"
       # singularity_enabled is set per job in tool_defaults.yml (Conda stays the default).
       # $default_file_path (Galaxy file_path, /data/share/datasets) holds the input
       # datasets and, without outputs_to_working_directory, the outputs too: mount it rw.
+      # /tmp in the container is the job tmp dir (node-local, under $_CONDOR_SCRATCH_DIR), as on
+      # usegalaxy-eu: without it /tmp is read-only and tools writing there fail.
       singularity_volumes: "$_CONDOR_SCRATCH_DIR:rw,
         $job_directory:rw,
         $tool_directory:ro,
         $job_directory/outputs:rw,
         $working_directory:rw,
+        $_GALAXY_JOB_TMP_DIR:/tmp:rw,
         {{ galaxy_share_path }}/datasets:rw,
         {{ galaxy_share_path }}/datasets_uuid:rw,
         /cvmfs/data.galaxyproject.org:ro"
@@ -167,6 +175,12 @@ destinations:
     max_accepted_mem: 1000
     min_accepted_gpus: 0
     max_accepted_gpus: 0
+    params:
+      # Prefer the other worker nodes: the big-memory node (GalaxyBigMem, see
+      # templates/htcondor/condor_config_exec.local.j2) is kept free for the jobs that require it
+      # (metaspades for the metaspades-large-mem role, tools.yml) and used by other jobs only
+      # when the rest of the cluster is full.
+      rank: "ifThenElse(GalaxyBigMem =?= True, 0, 1)"
     scheduling:
       accept:
         - conda

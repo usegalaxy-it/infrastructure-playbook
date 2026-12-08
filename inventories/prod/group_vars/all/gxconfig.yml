@@ -853,7 +853,7 @@ base_app_main: &BASE_APP_MAIN
   # disabled if no address is set.  Also this email is shown as a
   # contact to user in case of Galaxy misconfiguration and other events
   # user may encounter.
-  error_email_to: usegalaxy.it@gmail.com
+  error_email_to: usegalaxy-it@cnr.it
 
   # Email address to use in the 'From' field when sending emails for
   # account activations, workflow step notifications, password resets,

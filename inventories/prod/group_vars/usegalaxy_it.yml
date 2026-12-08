@@ -193,6 +193,9 @@ htcondor_daemons:
 htcondor_domain: "usegalaxy.it"
 htcondor_type_of_node: front
 htcondor_role_submit: true
+# Used by templates/htcondor/condor_config_galaxy_submit.local.j2. Was coming from the defaults of
+# usegalaxy-eu.ansible-htcondor-grycap, which is disabled in usegalaxy_it_prod.yml for now.
+htcondor_role_manager: false
 htcondor_server: "{{ groups['htcondor_cm'][0] }}"
 
 # gie_proxy
