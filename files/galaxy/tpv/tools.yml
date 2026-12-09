@@ -998,3 +998,13 @@ tools:
   toolshed.g2.bx.psu.edu/repos/bgruening/edta/edta/.*:
     cores: 16
     mem: 64
+
+  # MMseqs2: same values as usegalaxy.fr. Taxonomy against UniRef50 was held by HTCondor
+  # for exceeding the default memory (TEST-112, metagenomic genes catalogue).
+  toolshed.g2.bx.psu.edu/repos/iuc/mmseqs2_taxonomy_assignment/mmseqs2_taxonomy_assignment/.*:
+    cores: 16
+    mem: 128
+
+  toolshed.g2.bx.psu.edu/repos/iuc/mmseqs2_easy_linclust_clustering/mmseqs2_easy_linclust_clustering/.*:
+    cores: 16
+    mem: 64
