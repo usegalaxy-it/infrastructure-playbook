@@ -183,8 +183,24 @@
     # users) and delete anonymous histories, with pgcleanup.py through gxadmin.
     # https://training.galaxyproject.org/training-material/topics/admin/tutorials/backup-cleanup/tutorial.html
     # gxadmin is in gxadmin_bin_dir, and pgcleanup.py needs the Python of the Galaxy venv.
-    # Logs: /tmp/gxadmin/cleanup-<date>-<action>.{log,err} (the .err files hold the INFO log).
+    # Logs: /var/log/gxadmin-cleanup/cleanup-<date>-<action>.{log,err} (the .err files hold
+    # the INFO log), deleted after galaxy_cleanup_log_days by systemd-tmpfiles-clean.
+    - name: gxadmin cleanup logs | directory and retention (systemd-tmpfiles)
+      tags: gxadmin_cleanup
+      ansible.builtin.copy:
+        content: |
+          # Logs of the nightly gxadmin galaxy cleanup (cron "Cleanup Old User Data"),
+          # removed after galaxy_cleanup_log_days days by systemd-tmpfiles-clean.timer
+          d /var/log/gxadmin-cleanup 0755 {{ galaxy_user.name }} {{ galaxy_group.name | default(galaxy_group) }} {{ galaxy_cleanup_log_days }}d
+        dest: /etc/tmpfiles.d/gxadmin-cleanup.conf
+        mode: "0644"
+      register: __gxadmin_cleanup_tmpfiles
+    - name: gxadmin cleanup logs | create the directory now
+      tags: gxadmin_cleanup
+      ansible.builtin.command: systemd-tmpfiles --create /etc/tmpfiles.d/gxadmin-cleanup.conf
+      when: __gxadmin_cleanup_tmpfiles is changed
     - name: Setup gxadmin cleanup task
+      tags: gxadmin_cleanup
       ansible.builtin.cron:
         name: "Cleanup Old User Data"
         user: galaxy # Run as the Galaxy user
@@ -192,7 +208,7 @@
         hour: "0"
         job: >-
           GALAXY_CONFIG_FILE={{ galaxy_config_dir }}/galaxy.yml
-          GALAXY_LOG_DIR=/tmp/gxadmin/
+          GALAXY_LOG_DIR=/var/log/gxadmin-cleanup/
           GALAXY_ROOT={{ galaxy_server_dir }}
           GXADMIN_PYTHON={{ galaxy_venv_dir }}/bin/python
           {{ gxadmin_bin_dir }}/gxadmin galaxy cleanup {{ galaxy_cleanup_days }}
