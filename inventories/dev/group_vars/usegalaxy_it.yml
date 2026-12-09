@@ -233,7 +233,7 @@ gxadmin_dir: /opt/gxadmin
 gxadmin_bin_dir: /usr/bin
 # Days after which deleted histories/datasets/users are purged and anonymous
 # histories deleted (cron "Cleanup Old User Data" in usegalaxy_it_dev.yml)
-galaxy_cleanup_days: 14
+galaxy_cleanup_days: 90
 gxadmin_force: true
 galaxy_manage_cleanup: true
 
