@@ -202,14 +202,23 @@
         group: galaxy
         state: touch
         mode: '0755'
-    # This will cause datasets deleted for more than 60 days to be purged. https://training.galaxyproject.org/training-material/topics/admin/tutorials/backup-cleanup/tutorial.html
+    # Purge what users deleted more than galaxy_cleanup_days ago (histories, datasets,
+    # users) and delete anonymous histories, with pgcleanup.py through gxadmin.
+    # https://training.galaxyproject.org/training-material/topics/admin/tutorials/backup-cleanup/tutorial.html
+    # gxadmin is in gxadmin_bin_dir, and pgcleanup.py needs the Python of the Galaxy venv.
+    # Logs: /tmp/gxadmin/cleanup-<date>-<action>.{log,err} (the .err files hold the INFO log).
     - name: Setup gxadmin cleanup task
       ansible.builtin.cron:
         name: "Cleanup Old User Data"
         user: galaxy # Run as the Galaxy user
         minute: "0"
         hour: "0"
-        job: "GALAXY_CONFIG_FILE={{ galaxy_config_dir }}/galaxy.yml GALAXY_LOG_DIR=/tmp/gxadmin/ GALAXY_ROOT={{ galaxy_server_dir }} /usr/local/bin/gxadmin galaxy cleanup 60"
+        job: >-
+          GALAXY_CONFIG_FILE={{ galaxy_config_dir }}/galaxy.yml
+          GALAXY_LOG_DIR=/tmp/gxadmin/
+          GALAXY_ROOT={{ galaxy_server_dir }}
+          GXADMIN_PYTHON={{ galaxy_venv_dir }}/bin/python
+          {{ gxadmin_bin_dir }}/gxadmin galaxy cleanup {{ galaxy_cleanup_days }}
     ######## Fixes for usegalaxy.it ########
     - name: Set temporary cron for cleaning docker images
       ansible.builtin.cron:
