@@ -190,6 +190,48 @@
         minute: "0"
         hour: "*/3"
         job: "/bin/docker system prune --all -f > /dev/null"
+    # Galaxy sessions: gxadmin local functions (files/gxadmin/gxadmin-local.sh:
+    # sessions-expire, logout-all) and the nightly absolute session limit.
+    # Galaxy has no absolute limit of its own (session_duration is an inactivity timeout).
+    # Only these tasks: ansible-playbook usegalaxy_it_<env>.yml --tags galaxy_sessions
+    - name: gxadmin local functions | directory
+      tags: galaxy_sessions
+      ansible.builtin.file:
+        path: /etc/gxadmin
+        state: directory
+        mode: "0755"
+    - name: gxadmin local functions | file
+      tags: galaxy_sessions
+      ansible.builtin.copy:
+        src: gxadmin/gxadmin-local.sh
+        dest: /etc/gxadmin/gxadmin-local.sh
+        mode: "0644"
+    # Login shells (sudo -iu galaxy) do not read ~/.bashrc, where hxr.postgres-connection
+    # puts PGHOST/PGUSER: set them here too. The password stays in ~galaxy/.pgpass.
+    - name: gxadmin local functions | environment for login shells
+      tags: galaxy_sessions
+      ansible.builtin.copy:
+        content: |
+          export GXADMIN_SITE_SPECIFIC=/etc/gxadmin/gxadmin-local.sh
+          export PGHOST={{ postgres_host }}
+          export PGPORT={{ postgres_port }}
+          export PGUSER={{ postgres_user }}
+          export PGDATABASE={{ _galaxy_db_name }}
+        dest: /etc/profile.d/gxadmin.sh
+        mode: "0644"
+    - name: Expire Galaxy sessions older than galaxy_session_max_days
+      tags: galaxy_sessions
+      ansible.builtin.cron:
+        name: "Expire Galaxy sessions"
+        user: galaxy
+        minute: "30"
+        hour: "0"
+        job: >-
+          GXADMIN_SITE_SPECIFIC=/etc/gxadmin/gxadmin-local.sh GXADMIN_BUGGER_OFF=1
+          PGHOST={{ postgres_host }} PGPORT={{ postgres_port }} PGUSER={{ postgres_user }}
+          PGDATABASE={{ _galaxy_db_name }}
+          {{ gxadmin_bin_dir }}/gxadmin local sessions-expire {{ galaxy_session_max_days }} --commit
+          2>&1 | logger -t gxadmin-sessions-expire
   roles:
     ## Starting configuration of the operating system
     - role: usegalaxy_eu.handy.os_setup

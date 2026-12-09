@@ -467,3 +467,9 @@ telegraf_plugins_extra:
       - metric_separator = "."
       - allowed_pending_messages = 10000
       - percentile_limit = 100
+
+# Galaxy sessions: users must log in again this many days after logging in
+# (cron "Expire Galaxy sessions", gxadmin local sessions-expire). Keep Keycloak's
+# "SSO Session Max" of the realm at the same value, or users get back in
+# without a password through the still valid Keycloak session.
+galaxy_session_max_days: 30

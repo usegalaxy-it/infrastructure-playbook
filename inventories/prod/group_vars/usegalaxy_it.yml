@@ -470,3 +470,9 @@ rabbitmq_url: "{{ hostvars[groups['rabbitmq'][0]]['ansible_host'] }}"
 
 # Redis
 redis_connection_string: "redis://:{{ redis_requirepass }}@{{ rabbitmq_url }}:6379/0"
+
+# Galaxy sessions: users must log in again this many days after logging in
+# (cron "Expire Galaxy sessions", gxadmin local sessions-expire). Keep Keycloak's
+# "SSO Session Max" of the realm at the same value, or users get back in
+# without a password through the still valid Keycloak session.
+galaxy_session_max_days: 30
