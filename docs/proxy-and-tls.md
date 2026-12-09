@@ -102,17 +102,21 @@ used) and `grafana-dev` (3443).
 RabbitMQ is not reachable from the internet, so Let's Encrypt cannot issue a
 certificate for it. Internal traffic uses a small CA managed with Ansible.
 
-- The CA lives on the control node in `internal_ca_dir`
-  (`/home/ubuntu/usegalaxy-internal-ca/dev/`): `ca.key` (secret) and `ca.crt` (public).
-- **Back up `ca.key`.** Without it, renewing means generating a new CA and
-  distributing it to every client again.
+- `ca.key` (secret) and `ca.crt` (public) are in the vault
+  (`inventories/<env>/group_vars/all/internal_ca.yml`), which is also their backup.
+  Every run writes them to `internal_ca_dir` on the machine running Ansible
+  (`~/usegalaxy-internal-ca/<env>` of the user running it), where the signed node
+  certificates are kept too.
+- Losing `ca.key` would mean generating a new CA and distributing it to every
+  client again: with `internal_ca_vault_required: true` the play refuses to create a
+  new one when the vault variables are missing.
 - The CA is valid for 10 years, server certificates for 2 years: running the
   playbook again renews them.
 
 #### The `internal_tls` role
 
 `roles_dev/internal_tls/` generates the key **on the VM** (it never leaves the
-machine), has it signed by the CA on the control node and installs the files
+machine), has it signed by the CA on the machine running Ansible and installs the files
 **in the same paths certbot used**:
 
 | File | Used by |
@@ -156,15 +160,17 @@ certificate for new connections, while open ones (Galaxy, Celery) stay up; if th
 command fails the container is restarted. InfluxDB 1.8 reads the certificate only
 at startup, so it is restarted.
 
-The `internal_ca_dir` and `internal_ca_cn` variables are in
-`inventories/dev/group_vars/all/vars.yml`.
+The `internal_ca_dir`, `internal_ca_cn` and `internal_ca_vault_required` variables
+are in `inventories/dev/group_vars/all/vars.yml`; the CA itself is in
+`inventories/dev/group_vars/all/internal_ca.yml` (vault). See
+[stats_stack.md](stats_stack.md#internal-ca) for how a CA is put in the vault.
 
 #### Clients: trusting the CA
 
 Clients connecting to RabbitMQ must trust the CA. `trust_internal_ca.yml` copies
 `ca.crt` into the system trust store and updates it (`update-ca-trust` on RHEL,
-`update-ca-certificates` on Debian/Ubuntu). It also creates the CA if it does not
-exist yet.
+`update-ca-certificates` on Debian/Ubuntu). It also writes the CA from the vault to
+`internal_ca_dir` (or creates it, where the vault is not required).
 
 It must be included in the **`pre_tasks`** (not the `post_tasks`) of the client
 playbooks: Galaxy must trust the CA before its services start, otherwise the

@@ -37,9 +37,9 @@ in the repo and what is needed to move it from dev (CINECA, OpenStack) to prod
 
 | File | What it does |
 |---|---|
-| `trust_ca.yml` | Creates the internal CA on the machine running Ansible (if missing) and installs it in the trust store of every host. Restarts Telegraf where it is already running. |
+| `trust_ca.yml` | Writes the internal CA from the vault to the machine running Ansible and installs it in the trust store of every host. Restarts Telegraf where it is already running. |
 | `trust_internal_ca.yml` | Task file included by the other playbooks: the same thing on a single host. Works on RHEL and on Debian/Ubuntu. |
-| `roles_dev/internal_tls/` | Role that signs a service certificate with the internal CA. `tasks/ca.yml` only creates the CA. |
+| `roles_dev/internal_tls/` | Role that signs a service certificate with the internal CA. `tasks/ca.yml` only prepares the CA (from the vault, or a new one to bootstrap an environment). |
 | `influxdb.yml` | InfluxDB VM: data disk, Docker, nginx, InfluxDB container, hardening. Its `post_tasks` set the permissions of the Grafana InfluxDB users. |
 | `telegraf.yml` | Telegraf on the VMs of the `telegraf` inventory group. |
 | `grafana.yml` | Grafana VM: PostgreSQL, nginx, Grafana, hardening. Its `post_tasks` run `roles_dev/grafana_orgs`. |
@@ -54,7 +54,8 @@ in the inventory (`inventories/<env>/`) and in the secrets.
 
 | What | File |
 |---|---|
-| Internal CA path and secrets file | `inventories/<env>/group_vars/all/vars.yml` (`internal_ca_dir`, `internal_ca_cn`, `stats_secrets_file`) |
+| Internal CA path and secrets file | `inventories/<env>/group_vars/all/vars.yml` (`internal_ca_dir`, `internal_ca_cn`, `internal_ca_vault_required`, `stats_secrets_file`) |
+| Internal CA (certificate and key) | `inventories/<env>/group_vars/all/internal_ca.yml` (vault: `internal_ca_cert`, `internal_ca_key`) |
 | Stats secrets | `secret_group_vars/stats-<env>.yml` (vault; `stats-main.yml` in prod) |
 | InfluxDB (users, databases) | `inventories/<env>/group_vars/influxdb.yml` |
 | Grafana (config, orgs, datasources, GitHub login) | `inventories/<env>/group_vars/grafana.yml` |
@@ -116,13 +117,21 @@ The CA is needed for services that are **not reachable from the internet**
 certificate through HTTP validation: InfluxDB today, and in dev also RabbitMQ and
 Grafana.
 
-- `ca.key` and `ca.crt` live in `internal_ca_dir`, on the machine running Ansible
-  (in dev the control node, in prod the prod Jenkins node).
-- It is created **automatically** the first time `trust_ca.yml`,
-  `prepare_node_dev.yml` or a playbook using `internal_tls` runs.
+- `ca.key` and `ca.crt` are in the vault, in
+  `inventories/<env>/group_vars/all/internal_ca.yml` (`internal_ca_key`,
+  `internal_ca_cert`): the vault is also their backup. Every run of `trust_ca.yml`,
+  `prepare_node_dev.yml` or a playbook using `internal_tls` writes them to
+  `internal_ca_dir`, on the machine running Ansible (the control node, or Jenkins).
+- `internal_ca_dir` is `~/usegalaxy-internal-ca/<env>` in the home of the user
+  running Ansible, not in the Jenkins workspace, which is wiped: the signed node
+  certificates are kept there too, so they are not re-signed at every run. If they
+  are lost, the next run signs them again (same CA, service restarted once).
+- Any controller with the vault password signs with the same CA.
+- With `internal_ca_vault_required: true` (dev) the play fails if the CA is not in
+  the vault, instead of creating a new one. Without it, a new CA is created in
+  `internal_ca_dir`: only to bootstrap a new environment, then it goes into the
+  vault (see [Putting a CA in the vault](#putting-a-ca-in-the-vault)).
 - **One CA per environment**: the dev CA must not be used in prod.
-- `ca.key` is a secret: keep it out of the repo, with `0600` permissions, and back
-  it up.
 - Who must trust the CA: every VM running Telegraf and the Grafana VM. The system
   trust store adds to the public CAs, so the same clients keep accepting Let's
   Encrypt certificates.
@@ -146,6 +155,9 @@ Grafana.
 > **Do not run `prepare_node_dev.yml` in prod.** It is meant for the dev cloud VMs
 > (`galaxy` user remap, autofs): on CNR it would cause damage.
 
+0. Prod CA created once and put in the vault, as in
+   [Putting a CA in the vault](#putting-a-ca-in-the-vault), with
+   `internal_ca_vault_required: true`
 1. `trust_ca.yml -i inventories/prod`
 2. `influxdb.yml -i inventories/prod`
 3. `telegraf.yml -i inventories/prod`
@@ -153,6 +165,23 @@ Grafana.
 
 `influxdb.yml` and `grafana.yml` install the dependencies they need by themselves,
 and `telegraf.yml` installs the CA in its pre_tasks.
+
+### Putting a CA in the vault
+
+Create the CA once, without `internal_ca_vault_required`, e.g. with
+`trust_ca.yml -i inventories/<env> --limit <one host>`, then encrypt it without
+writing it in clear text:
+
+```bash
+{ echo "# Internal CA of the <env> environment (roles_dev/internal_tls/tasks/ca.yml)"
+  echo "internal_ca_cert: |"; sed 's/^/  /' <internal_ca_dir>/ca.crt
+  echo "internal_ca_key: |";  sed 's/^/  /' <internal_ca_dir>/ca.key
+} | ansible-vault encrypt --output inventories/<env>/group_vars/all/internal_ca.yml -
+```
+
+Then set `internal_ca_vault_required: true` in
+`inventories/<env>/group_vars/all/vars.yml`. Running `trust_ca.yml` again must leave
+`ca.crt` and `ca.key` unchanged (same `sha256sum`) and the trust store `ok`.
 
 ## Grafana access in dev
 
@@ -415,7 +444,8 @@ the same between dev and prod.
 - [ ] InfluxDB VM with a public IP reachable only through the VPN, with a 100 GB data disk
 - [ ] Grafana VM with a public IP, DNS record, ports 80 and 443 open
 - [ ] `[influxdb]` and `[grafana]` groups in `inventories/prod/inventory`, and in the `telegraf` group
-- [ ] `internal_ca_dir`, `internal_ca_cn`, `stats_secrets_file` in `inventories/prod/group_vars/all/vars.yml`
+- [ ] `internal_ca_dir`, `internal_ca_cn`, `internal_ca_vault_required`, `stats_secrets_file` in `inventories/prod/group_vars/all/vars.yml`
+- [ ] Prod CA in `inventories/prod/group_vars/all/internal_ca.yml` (vault)
 - [ ] `galaxy_public_hostname` in `inventories/prod/group_vars/all/vars.yml` (Galaxy service check)
 - [ ] Prod secrets file (vault), with `influxdb.url` = the address the VMs use to reach InfluxDB through the VPN, `grafana_internal`, `github_*`, `github_admins`
 - [ ] Prod `influxdb_data_device` checked with `lsblk`
@@ -426,7 +456,7 @@ the same between dev and prod.
 - [x] VMs with Telegraf: `telegraf` group in the inventory
 - [ ] Keycloak check in `telegraf_service_checks_env` (prod), URL to be decided
 - [ ] RabbitMQ port in prod (5671 TLS or 5672) for the service check
-- [ ] Backup of the prod `ca.key` and of the Grafana PostgreSQL
+- [ ] Backup of the Grafana PostgreSQL (the prod `ca.key` is backed up by the vault)
 - [x] Dashboards saved as JSON in the repo: Node Detail and InfluxDB (public, from [usegalaxy-eu/grafana-dashboards](https://github.com/usegalaxy-eu/grafana-dashboards)), Service status (internal); more to choose
 - [ ] After the first prod run of `influxdb.yml`: `SHOW GRANTS` as in [InfluxDB databases and users](#influxdb-databases-and-users)
 - [ ] Jenkins prod job installs the collections from `requirements.yaml` (`grafana.grafana` >= 6.2.0, needed for `grafana_dashboards_dir`)

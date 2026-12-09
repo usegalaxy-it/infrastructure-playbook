@@ -9,9 +9,15 @@ htcondor_network_interface: "eth0"
 htcondor_submit_network_interface: "eth0"
 
 
-internal_ca_dir: /home/ubuntu/usegalaxy-internal-ca/dev
+# On the machine running Ansible, in the home of the user running it (ubuntu on the
+# control node, the Jenkins user on Jenkins): not in the workspace, which is wiped.
+# ca.crt/ca.key are written here from the vault (internal_ca.yml); the signed node
+# certificates are kept here too, so they are not re-signed at every run.
+internal_ca_dir: "{{ lookup('env', 'HOME') }}/usegalaxy-internal-ca/dev"
 internal_ca_cn: "usegalaxy-it dev internal CA"
-
+# The CA comes from the vault (group_vars/all/internal_ca.yml): never create a new one
+internal_ca_vault_required: true
 
 
 stats_secrets_file: secret_group_vars/stats-dev.yml
+
