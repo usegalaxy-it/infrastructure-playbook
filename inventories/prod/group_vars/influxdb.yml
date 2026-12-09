@@ -113,3 +113,6 @@ influxdb_container:
   name: influxdb_server
   image: influxdb:1.13.2
   hostname: "{{ inventory_hostname }}"
+# User the influxdb image runs as (1500 since 1.11; the 1.8 image ran as root):
+# owner of the data directory and of the TLS private key
+influxdb_container_uid: 1500
