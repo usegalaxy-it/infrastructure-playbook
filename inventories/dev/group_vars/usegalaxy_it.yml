@@ -487,8 +487,9 @@ telegraf_plugins_extra:
   galaxy_jobs_daily:
     plugin: "postgresql_extensible"
     config:
-      - address = "host={{ postgres_host }} port={{ postgres_port }} user={{ postgres_user }} dbname={{ _galaxy_db_name }} passfile=/etc/telegraf/.pgpass sslmode=disable"
+      - address = "host={{ postgres_host }} port={{ postgres_port }} user={{ telegraf_db_user }} dbname={{ _galaxy_db_name }} passfile=/etc/telegraf/.pgpass sslmode=disable"
       - interval = "1h"
+      - tagexclude = ["server", "db"]
     queries:
       jobs:
         - measurement = "jobs.daily"
@@ -534,12 +535,13 @@ telegraf_plugins_extra:
       - interval = "1m"
       - timeout = "10s"
 
-# Environment for the gxadmin exec plugins (password in /etc/telegraf/.pgpass,
-# written by hxr.postgres-connection in telegraf.yml)
+# Environment for the gxadmin exec plugins: read-only PostgreSQL user
+# telegraf_db_user (created by database.yml, see group_vars/all/database.yml),
+# password in /etc/telegraf/.pgpass written by telegraf.yml
 telegraf_gxadmin_env:
   - "PGHOST={{ postgres_host }}"
   - "PGPORT={{ postgres_port }}"
-  - "PGUSER={{ postgres_user }}"
+  - "PGUSER={{ telegraf_db_user }}"
   - "PGDATABASE={{ _galaxy_db_name }}"
   - "PGPASSFILE=/etc/telegraf/.pgpass"
   - "GDPR_MODE=1"

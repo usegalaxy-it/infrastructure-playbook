@@ -52,3 +52,18 @@
         login_db: "galaxy"
       become: true
       become_user: postgres
+
+    # Read-only user of the Telegraf collectors (created by postgresql_objects,
+    # see telegraf_db_user): SELECT only on the tables its queries read
+    # (gxadmin queue-overview and upload-gb-in-past-hour, galaxy_jobs_daily).
+    # Not via postgresql_objects_privileges: the role still passes `database`,
+    # which community.postgresql 4.x no longer accepts (login_db is required).
+    - name: Grant SELECT to the Telegraf read-only user
+      community.postgresql.postgresql_privs:
+        login_db: "galaxy"
+        roles: "{{ telegraf_db_user }}"
+        type: table
+        objs: job,job_to_output_dataset,history_dataset_association,dataset
+        privs: SELECT
+      become: true
+      become_user: postgres

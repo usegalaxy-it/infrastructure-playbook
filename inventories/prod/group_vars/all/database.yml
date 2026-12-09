@@ -3,9 +3,17 @@ postgresql_dependencies:
   - python3-psycopg2
 
 postgresql_version: 18
+# Read-only PostgreSQL user for the Telegraf collectors on the Galaxy VM
+# (gxadmin iquery and postgresql_extensible in telegraf_plugins_extra);
+# password _telegraf_db_pass in db_secrets_file. Its SELECT on the tables it reads
+# is granted in the post_tasks of database.yml.
+telegraf_db_user: telegraf
+
 postgresql_objects_users:
   - name: galaxy
     password: "{{ _galaxy_db_pass }}"
+  - name: "{{ telegraf_db_user }}"
+    password: "{{ _telegraf_db_pass }}"
 
 postgresql_objects_databases:
   - name: galaxy

@@ -24,7 +24,7 @@
     # telegraf_gxadmin_env in the usegalaxy_it group_vars)
     - name: pgpass for the telegraf user
       ansible.builtin.copy:
-        content: "{{ postgres_host }}:{{ postgres_port }}:*:{{ postgres_user }}:{{ postgres_pass }}\n"
+        content: "{{ postgres_host }}:{{ postgres_port }}:*:{{ telegraf_db_user }}:{{ _telegraf_db_pass }}\n"
         dest: /etc/telegraf/.pgpass
         owner: telegraf
         group: telegraf
