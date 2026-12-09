@@ -230,6 +230,9 @@ gxadmin_influx_task_notifier_db: notifications
 gxadmin_commit: main
 gxadmin_dir: /opt/gxadmin
 gxadmin_bin_dir: /usr/bin
+# Days after which deleted histories/datasets/users are purged and anonymous
+# histories deleted (cron "Cleanup Old User Data" in usegalaxy_it_dev.yml)
+galaxy_cleanup_days: 14
 gxadmin_force: true
 galaxy_manage_cleanup: true
 
