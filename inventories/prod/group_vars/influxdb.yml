@@ -106,3 +106,10 @@ influxdb_data_device: /dev/disk/by-id/CHANGEME  # check with: ls -l /dev/disk/by
 # Telegraf: only service state (status database), no performance metrics
 telegraf_plugins_default:
   - "{{ telegraf_systemd_units_plugin }}"
+
+# InfluxDB OSS 1.13 instead of the 1.8 of usegalaxy_eu.influxdbserver (same InfluxQL
+# and HTTP API). The role takes name, hostname and image from this dict.
+influxdb_container:
+  name: influxdb_server
+  image: influxdb:1.13.2
+  hostname: "{{ inventory_hostname }}"

@@ -94,7 +94,7 @@ nginx_ssl_role: internal_tls
 internal_tls_sans: ["DNS:{{ inventory_hostname }}", "IP:{{ ansible_host }}"]
 internal_tls_key_users:
   - nginx
-  - { name: influxdb, owner: "999" }
+  - { name: influxdb, owner: "{{ influxdb_container_uid }}" }
 internal_tls_restart_containers: [influxdb_server] # restarts container after certificate change
 
 # Nginx Letsencrypt bindings # TODO
@@ -118,3 +118,13 @@ influxdb_data_device: /dev/vdb
 # Telegraf: only service state (status database), no performance metrics
 telegraf_plugins_default:
   - "{{ telegraf_systemd_units_plugin }}"
+
+# InfluxDB OSS 1.13 instead of the 1.8 of usegalaxy_eu.influxdbserver (same InfluxQL
+# and HTTP API). The role takes name, hostname and image from this dict.
+influxdb_container:
+  name: influxdb_server
+  image: influxdb:1.13.2
+  hostname: "{{ inventory_hostname }}"
+# User the influxdb image runs as (1500 since 1.11; the 1.8 image ran as root):
+# owner of the data directory and of the TLS private key
+influxdb_container_uid: 1500

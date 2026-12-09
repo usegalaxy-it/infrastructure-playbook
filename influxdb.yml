@@ -15,6 +15,14 @@
       ansible.builtin.package:
         name: dnf-plugins-core
         state: present
+    - name: InfluxDB data owned by the user of the container
+      ansible.builtin.file:
+        path: "{{ influxdb_data_dir }}"
+        state: directory
+        owner: "{{ influxdb_container_uid }}"
+        group: "{{ influxdb_container_uid }}"
+        recurse: true
+      become: true
 
     - name: Enable CRB (CodeReady Builder)
       ansible.builtin.command: dnf config-manager --set-enabled crb
