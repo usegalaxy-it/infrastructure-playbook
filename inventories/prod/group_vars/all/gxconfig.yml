@@ -1812,7 +1812,10 @@ base_app_main: &BASE_APP_MAIN
   admin_users: "{{ galaxy_admin_users }}"
 
   # Force everyone to log in (disable anonymous access).
-  require_login: true ### DISABLE LOGIN for usegalaxy.it domain connection
+  # Anonymous visitors can browse (home page, tools, published histories and workflows) but cannot
+  # run anything: the 'requires_login' rule in files/galaxy/tpv/tool_defaults.yml fails their jobs
+  # (uploads included), as on usegalaxy.be (TODO-035).
+  require_login: false
 
   # Show the site's welcome page (see welcome_url) alongside the login
   # page (even if require_login is true).

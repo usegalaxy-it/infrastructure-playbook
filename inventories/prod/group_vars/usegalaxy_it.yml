@@ -1,4 +1,10 @@
 ---
+# Welcome page
+# Temporary: new home page under test, served from the INFN Bari host until it is
+# published on galaxyproject.org (issue #66). Overrides group_vars/all/all.yml for prod only.
+# Remove this override to go back to https://galaxyproject.org/bare/it/usegalaxy/main/
+galaxy_default_welcome: "https://212.189.205.249.cloud.ba.infn.it/bare/it/usegalaxy/main/"
+
 # Docker
 docker_users:
   - galaxy

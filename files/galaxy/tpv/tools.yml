@@ -911,10 +911,6 @@ tools:
       singularity_run_extra_arguments: "--env GENEMARK_PATH=/usr/local/tools/genemark/etp.for_braker/bin/gmes/"
       singularity_no_mount: null
 
-  toolshed.g2.bx.psu.edu/repos/iuc/kraken2/kraken2/.*:
-    cores: 2
-    mem: 70
-
   toolshed.g2.bx.psu.edu/repos/bgruening/omark/omark/.*:
     cores: 8
     mem: 4
@@ -1002,3 +998,20 @@ tools:
   toolshed.g2.bx.psu.edu/repos/bgruening/edta/edta/.*:
     cores: 16
     mem: 64
+
+  # MMseqs2: same values as usegalaxy.fr. Taxonomy against UniRef50 was held by HTCondor
+  # for exceeding the default memory (TEST-112, metagenomic genes catalogue).
+  toolshed.g2.bx.psu.edu/repos/iuc/mmseqs2_taxonomy_assignment/mmseqs2_taxonomy_assignment/.*:
+    cores: 16
+    mem: 128
+
+  toolshed.g2.bx.psu.edu/repos/iuc/mmseqs2_easy_linclust_clustering/mmseqs2_easy_linclust_clustering/.*:
+    cores: 16
+    mem: 64
+
+  # kMetaShot: same values as usegalaxy.eu (no rule in the shared TPV DB). With the default
+  # memory a run on ~125 bins was held by HTCondor for exceeding its requested memory (TODO-050).
+  # EU also sets docker_run_extra_arguments --shm-size 22g, only relevant for Docker.
+  toolshed.g2.bx.psu.edu/repos/bgruening/kmetashot/kmetashot/.*:
+    cores: 2
+    mem: 60
