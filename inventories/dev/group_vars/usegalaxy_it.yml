@@ -235,6 +235,10 @@ gxadmin_bin_dir: /usr/bin
 galaxy_cleanup_days: 90
 # Days the cleanup logs are kept in /var/log/gxadmin-cleanup
 galaxy_cleanup_log_days: 90
+# Purge deleted users with pgcleanup's purge_deleted_users_gdpr (gxadmin galaxy cleanup --gdpr):
+# their email and username are replaced by a hash (needs pgcrypto, installed by database.yml).
+# With false they stay in clear in galaxy_user; the admin UI only hides them.
+galaxy_cleanup_gdpr: true
 gxadmin_force: true
 galaxy_manage_cleanup: true
 
