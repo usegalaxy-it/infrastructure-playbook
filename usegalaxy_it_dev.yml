@@ -200,6 +200,7 @@
         mode: '0755'
     # Purge what users deleted more than galaxy_cleanup_days ago (histories, datasets,
     # users) and delete anonymous histories, with pgcleanup.py through gxadmin.
+    # With galaxy_cleanup_gdpr, purged users get their email and username replaced by a hash.
     # https://training.galaxyproject.org/training-material/topics/admin/tutorials/backup-cleanup/tutorial.html
     # gxadmin is in gxadmin_bin_dir, and pgcleanup.py needs the Python of the Galaxy venv.
     # Logs: /var/log/gxadmin-cleanup/cleanup-<date>-<action>.{log,err} (the .err files hold
@@ -230,7 +231,7 @@
           GALAXY_LOG_DIR=/var/log/gxadmin-cleanup/
           GALAXY_ROOT={{ galaxy_server_dir }}
           GXADMIN_PYTHON={{ galaxy_venv_dir }}/bin/python
-          {{ gxadmin_bin_dir }}/gxadmin galaxy cleanup {{ galaxy_cleanup_days }}
+          {{ gxadmin_bin_dir }}/gxadmin galaxy cleanup {{ galaxy_cleanup_days }}{{ ' --gdpr' if galaxy_cleanup_gdpr | bool else '' }}
     ######## Fixes for usegalaxy.it ########
     - name: Set temporary cron for cleaning docker images
       ansible.builtin.cron:
