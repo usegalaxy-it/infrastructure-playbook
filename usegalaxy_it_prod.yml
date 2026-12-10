@@ -191,7 +191,7 @@
         content: |
           # Logs of the nightly gxadmin galaxy cleanup (cron "Cleanup Old User Data"),
           # removed after galaxy_cleanup_log_days days by systemd-tmpfiles-clean.timer
-          d /var/log/gxadmin-cleanup 0755 {{ galaxy_user.name }} {{ galaxy_group.name | default(galaxy_group) }} {{ galaxy_cleanup_log_days }}d
+          d /var/log/gxadmin-cleanup 0750 {{ galaxy_user.name }} {{ galaxy_group.name | default(galaxy_group) }} {{ galaxy_cleanup_log_days }}d
         dest: /etc/tmpfiles.d/gxadmin-cleanup.conf
         mode: "0644"
       register: __gxadmin_cleanup_tmpfiles
