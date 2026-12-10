@@ -456,8 +456,11 @@ tpv_condor_default_runner: htcondor
 tpv_condor_upload_runner: htcondor
 
 # TUS
+# Reject uploads of anonymous users in nginx, before tusd stores them (templates/nginx/galaxy-main.j2)
+galaxy_tus_require_login: true
 tus_upload_store: "{{ galaxy_share_path }}/tus"
 galaxy_tusd_port: 1080
+tusd_version: v2.10.4
 tusd_instances:
   - name: main
     user: "galaxy"
@@ -468,6 +471,7 @@ tusd_instances:
       - "-upload-dir={{ tus_upload_store }}"
       - "-hooks-http=https://{{ dns_name }}/api/upload/hooks"
       - "-hooks-http-forward-headers=X-Api-Key,Cookie"
+      - "-hooks-enabled-events=pre-create"
 
 # RabbitMQ
 # This is used internally. Use the private ip address!
