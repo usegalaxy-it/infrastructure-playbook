@@ -218,7 +218,7 @@
           "rawQuery": true,
           "resultFormat": "time_series",
           "alias": "$tag_group",
-          "query": "SELECT sum(\"j\") FROM (SELECT last(\"jobs\") AS \"j\" FROM \"htcondor_node\" WHERE $timeFilter GROUP BY time($__interval), \"group\", \"node\" fill(previous)) WHERE $timeFilter GROUP BY time($__interval), \"group\""
+          "query": "SELECT sum(\"j\") FROM (SELECT last(\"jobs\") AS \"j\" FROM \"longterm\".\"htcondor_node\" WHERE $timeFilter GROUP BY time($__interval), \"group\", \"node\" fill(previous)) WHERE $timeFilter GROUP BY time($__interval), \"group\""
         }
       ],
       "fieldConfig": {
@@ -399,7 +399,7 @@
           "rawQuery": true,
           "resultFormat": "time_series",
           "alias": "$tag_node ($tag_group)",
-          "query": "SELECT (last(\"cpus_total\") - last(\"cpus_free\")) / last(\"cpus_total\") * 100 FROM \"htcondor_node\" WHERE time > now() - 5m GROUP BY \"group\", \"node\""
+          "query": "SELECT (last(\"cpus_total\") - last(\"cpus_free\")) / last(\"cpus_total\") * 100 FROM \"longterm\".\"htcondor_node\" WHERE time > now() - 5m GROUP BY \"group\", \"node\""
         }
       ],
       "fieldConfig": {
@@ -471,7 +471,7 @@
           "rawQuery": true,
           "resultFormat": "time_series",
           "alias": "$tag_node ($tag_group)",
-          "query": "SELECT last(\"jobs\") FROM \"htcondor_node\" WHERE time > now() - 5m GROUP BY \"group\", \"node\""
+          "query": "SELECT last(\"jobs\") FROM \"longterm\".\"htcondor_node\" WHERE time > now() - 5m GROUP BY \"group\", \"node\""
         }
       ],
       "fieldConfig": {
@@ -526,7 +526,7 @@
           "rawQuery": true,
           "resultFormat": "time_series",
           "alias": "$tag_group",
-          "query": "SELECT max(\"a\") - min(\"a\") FROM (SELECT (last(\"cpus_total\") - last(\"cpus_free\")) / last(\"cpus_total\") * 100 AS \"a\" FROM \"htcondor_node\" WHERE $timeFilter GROUP BY time($__interval), \"group\", \"node\" fill(previous)) WHERE $timeFilter GROUP BY time($__interval), \"group\""
+          "query": "SELECT max(\"a\") - min(\"a\") FROM (SELECT (last(\"cpus_total\") - last(\"cpus_free\")) / last(\"cpus_total\") * 100 AS \"a\" FROM \"longterm\".\"htcondor_node\" WHERE $timeFilter GROUP BY time($__interval), \"group\", \"node\" fill(previous)) WHERE $timeFilter GROUP BY time($__interval), \"group\""
         }
       ],
       "fieldConfig": {
@@ -596,7 +596,7 @@
           "rawQuery": true,
           "resultFormat": "time_series",
           "alias": "$tag_node ($tag_group)",
-          "query": "SELECT (last(\"cpus_total\") - last(\"cpus_free\")) / last(\"cpus_total\") * 100 FROM \"htcondor_node\" WHERE $timeFilter GROUP BY time($__interval), \"group\", \"node\" fill(previous)"
+          "query": "SELECT (last(\"cpus_total\") - last(\"cpus_free\")) / last(\"cpus_total\") * 100 FROM \"longterm\".\"htcondor_node\" WHERE $timeFilter GROUP BY time($__interval), \"group\", \"node\" fill(previous)"
         }
       ],
       "fieldConfig": {
@@ -918,7 +918,7 @@
           },
           "rawQuery": true,
           "resultFormat": "time_series",
-          "query": "SELECT last(\"count\") FROM \"cluster.queue\" WHERE \"state\" = 'running' AND time > now() - 5m"
+          "query": "SELECT last(\"count\") FROM \"longterm\".\"cluster.queue\" WHERE \"state\" = 'running' AND time > now() - 5m"
         }
       ],
       "fieldConfig": {
@@ -977,7 +977,7 @@
           },
           "rawQuery": true,
           "resultFormat": "time_series",
-          "query": "SELECT last(\"count\") FROM \"cluster.queue\" WHERE \"state\" = 'idle' AND time > now() - 5m"
+          "query": "SELECT last(\"count\") FROM \"longterm\".\"cluster.queue\" WHERE \"state\" = 'idle' AND time > now() - 5m"
         }
       ],
       "fieldConfig": {
@@ -1041,7 +1041,7 @@
           },
           "rawQuery": true,
           "resultFormat": "time_series",
-          "query": "SELECT last(\"count\") FROM \"cluster.queue\" WHERE \"state\" = 'held' AND time > now() - 5m"
+          "query": "SELECT last(\"count\") FROM \"longterm\".\"cluster.queue\" WHERE \"state\" = 'held' AND time > now() - 5m"
         }
       ],
       "fieldConfig": {
@@ -1228,7 +1228,7 @@
           },
           "rawQuery": true,
           "resultFormat": "time_series",
-          "query": "SELECT last(\"count\") FROM \"cluster.queue\" WHERE \"state\" =~ /^(idle|running|held)$/ AND $timeFilter GROUP BY time($__interval), \"state\" fill(0)",
+          "query": "SELECT last(\"count\") FROM \"longterm\".\"cluster.queue\" WHERE \"state\" =~ /^(idle|running|held)$/ AND $timeFilter GROUP BY time($__interval), \"state\" fill(0)",
           "alias": "$tag_state"
         }
       ],

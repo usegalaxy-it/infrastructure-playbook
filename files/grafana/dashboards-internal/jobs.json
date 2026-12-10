@@ -46,7 +46,7 @@
           "rawQuery": true,
           "resultFormat": "time_series",
           "alias": "Launched",
-          "query": "SELECT sum(\"count\") FROM \"jobs.daily\" WHERE $timeFilter GROUP BY time(1d) fill(0)"
+          "query": "SELECT sum(\"count\") FROM \"longterm\".\"jobs.daily\" WHERE $timeFilter GROUP BY time(1d) fill(0)"
         },
         {
           "refId": "B",
@@ -57,7 +57,7 @@
           "rawQuery": true,
           "resultFormat": "time_series",
           "alias": "Failed",
-          "query": "SELECT sum(\"count\") FROM \"jobs.daily\" WHERE \"state\" = 'error' AND $timeFilter GROUP BY time(1d) fill(0)"
+          "query": "SELECT sum(\"count\") FROM \"longterm\".\"jobs.daily\" WHERE \"state\" = 'error' AND $timeFilter GROUP BY time(1d) fill(0)"
         }
       ],
       "fieldConfig": {
@@ -145,7 +145,7 @@
           "rawQuery": true,
           "resultFormat": "time_series",
           "alias": "Launched",
-          "query": "SELECT sum(\"count\") FROM \"jobs.daily\" WHERE $timeFilter"
+          "query": "SELECT sum(\"count\") FROM \"longterm\".\"jobs.daily\" WHERE $timeFilter"
         },
         {
           "refId": "B",
@@ -156,7 +156,7 @@
           "rawQuery": true,
           "resultFormat": "time_series",
           "alias": "Failed",
-          "query": "SELECT sum(\"count\") FROM \"jobs.daily\" WHERE \"state\" = 'error' AND $timeFilter"
+          "query": "SELECT sum(\"count\") FROM \"longterm\".\"jobs.daily\" WHERE \"state\" = 'error' AND $timeFilter"
         }
       ],
       "transformations": [
@@ -243,7 +243,7 @@
           "rawQuery": true,
           "resultFormat": "time_series",
           "alias": "$tag_state",
-          "query": "SELECT sum(\"count\") FROM \"jobs.daily\" WHERE $timeFilter GROUP BY time(1d), \"state\" fill(0)"
+          "query": "SELECT sum(\"count\") FROM \"longterm\".\"jobs.daily\" WHERE $timeFilter GROUP BY time(1d), \"state\" fill(0)"
         }
       ],
       "fieldConfig": {
@@ -426,7 +426,7 @@
           "rawQuery": true,
           "resultFormat": "time_series",
           "alias": "$tag_destination_id",
-          "query": "SELECT sum(\"count\") FROM \"jobs.daily\" WHERE \"state\" = 'error' AND $timeFilter GROUP BY time(1d), \"destination_id\" fill(0)"
+          "query": "SELECT sum(\"count\") FROM \"longterm\".\"jobs.daily\" WHERE \"state\" = 'error' AND $timeFilter GROUP BY time(1d), \"destination_id\" fill(0)"
         }
       ],
       "fieldConfig": {
@@ -485,7 +485,7 @@
           "rawQuery": true,
           "resultFormat": "time_series",
           "alias": "$tag_tool",
-          "query": "SELECT sum(\"count\") FROM \"jobs.daily\" WHERE \"state\" = 'error' AND $timeFilter GROUP BY time(1d), \"tool\" fill(0)"
+          "query": "SELECT sum(\"count\") FROM \"longterm\".\"jobs.daily\" WHERE \"state\" = 'error' AND $timeFilter GROUP BY time(1d), \"tool\" fill(0)"
         }
       ],
       "fieldConfig": {
@@ -548,7 +548,7 @@
           },
           "rawQuery": true,
           "resultFormat": "table",
-          "query": "SELECT sum(\"count\") AS \"Launched\" FROM \"jobs.daily\" WHERE $timeFilter GROUP BY \"tool\""
+          "query": "SELECT sum(\"count\") AS \"Launched\" FROM \"longterm\".\"jobs.daily\" WHERE $timeFilter GROUP BY \"tool\""
         },
         {
           "refId": "B",
@@ -558,7 +558,7 @@
           },
           "rawQuery": true,
           "resultFormat": "table",
-          "query": "SELECT sum(\"count\") AS \"Failed\" FROM \"jobs.daily\" WHERE \"state\" = 'error' AND $timeFilter GROUP BY \"tool\""
+          "query": "SELECT sum(\"count\") AS \"Failed\" FROM \"longterm\".\"jobs.daily\" WHERE \"state\" = 'error' AND $timeFilter GROUP BY \"tool\""
         }
       ],
       "transformations": [

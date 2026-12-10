@@ -246,6 +246,15 @@ The `galaxy` and `notifications` databases have a **14-day** default retention
 policy (created by the role, named `oneweek`): older data is deleted. `status`
 has no retention policy.
 
+The statistics kept over months (`_telegraf_longterm_measurements` in
+`group_vars/all/telegraf.yml`: `jobs.daily`, `upload-gb-in-past-hour`,
+`cluster.alloc`, `cluster.queue`, `htcondor_node`) go to a second retention policy
+of `galaxy`, `longterm` (`stats_longterm_retention`, 365 days), through a third
+Telegraf output with `retention_policy`. `influxdb.yml` creates it, or alters its
+duration (the role's `CREATE RETENTION POLICY` cannot change an existing one).
+Dashboards query them as `"longterm"."<measurement>"`; the node metrics stay in
+`oneweek`.
+
 ## Grafana organizations
 
 | | Public org | Internal org |
@@ -318,10 +327,12 @@ can read, never `status`, and cannot write (see
 
 ## Service state (`status` database)
 
-Telegraf has two InfluxDB outputs (`telegraf_agent_output` in
+Telegraf has three InfluxDB outputs (`telegraf_agent_output` in
 `group_vars/all/telegraf.yml`). The measurements listed in
 `_telegraf_status_measurements` (`http_response`, `net_response`,
-`systemd_units`) go to `status`, everything else to `galaxy`.
+`systemd_units`) go to `status`, those in `_telegraf_longterm_measurements` to the
+`longterm` retention policy of `galaxy`, everything else to `galaxy` (default
+policy, 14 days).
 
 ### systemd units, on every VM
 

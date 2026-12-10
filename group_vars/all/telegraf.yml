@@ -19,7 +19,21 @@
 telegraf_agent_package_state: latest
 
 # Measurements sent to the "status" database instead of "galaxy"
-_telegraf_status_measurements: '["http_response", "net_response", "systemd_units"]'
+_telegraf_status_measurements: ["http_response", "net_response", "systemd_units"]
+
+# Statistics kept over months, in the retention policy stats_longterm_retention of
+# the "galaxy" database (created by influxdb.yml). Everything else in "galaxy"
+# (node metrics) stays in the default policy of the role (oneweek: 14 days).
+# Dashboards query these as "longterm"."<measurement>".
+stats_longterm_retention:
+  name: longterm
+  days: 365
+_telegraf_longterm_measurements:
+  - jobs.daily               # jobs per day, state, tool, destination
+  - upload-gb-in-past-hour   # uploaded GB per hour
+  - cluster.alloc            # HTCondor CPU/memory allocated per group
+  - cluster.queue            # HTCondor jobs per state
+  - htcondor_node            # per node: CPUs, memory, jobs
 
 telegraf_agent_output:
   - type: influxdb
@@ -29,7 +43,16 @@ telegraf_agent_output:
       - username = "{{ influxdb.node.username }}"
       - password = "{{ influxdb.node.password }}"
       - timeout = "10s"
-      - namedrop = {{ _telegraf_status_measurements }}
+      - namedrop = {{ (_telegraf_status_measurements + _telegraf_longterm_measurements) | to_json }}
+  - type: influxdb
+    config:
+      - urls = ["https://{{ influxdb.url }}:8086"]
+      - database = "galaxy"
+      - retention_policy = "{{ stats_longterm_retention.name }}"
+      - username = "{{ influxdb.node.username }}"
+      - password = "{{ influxdb.node.password }}"
+      - timeout = "10s"
+      - namepass = {{ _telegraf_longterm_measurements | to_json }}
   - type: influxdb
     config:
       - urls = ["https://{{ influxdb.url }}:8086"]
@@ -37,7 +60,7 @@ telegraf_agent_output:
       - username = "{{ influxdb.node.username }}"
       - password = "{{ influxdb.node.password }}"
       - timeout = "10s"
-      - namepass = {{ _telegraf_status_measurements }}
+      - namepass = {{ _telegraf_status_measurements | to_json }}
 
 # State of the services that matter on our VMs. Each host only reports the
 # units it actually has. telegraf* is on every host: if a host stops sending

@@ -144,3 +144,48 @@
       loop: "{{ ['_internal'] + influxdb_databases }}"
       no_log: true
       when: not ansible_check_mode
+    # Long-term retention policy of the galaxy database (stats_longterm_retention,
+    # group_vars/all/telegraf.yml), not the default one: Telegraf writes there only
+    # the measurements in _telegraf_longterm_measurements. The role only knows
+    # CREATE, which cannot change an existing policy: create it if missing, alter
+    # its duration if it differs.
+    - name: InfluxDB | retention policies of the galaxy database
+      community.docker.docker_container_exec:
+        container: "{{ influxdb_container.name }}"
+        command: >-
+          influx -ssl -host "{{ influxdb.url }}" -format json
+          -username "{{ influxdb_users.admin[0].username }}"
+          -password "{{ influxdb_users.admin[0].password }}"
+          -execute "SHOW RETENTION POLICIES ON galaxy"
+      register: __influxdb_galaxy_rps
+      changed_when: false
+      no_log: true
+      when: not ansible_check_mode
+    - name: InfluxDB | current and wanted duration of the long-term policy
+      ansible.builtin.set_fact:
+        __longterm_duration: >-
+          {{ (((__influxdb_galaxy_rps.stdout | from_json).results[0].series[0]['values']
+              | selectattr(0, 'equalto', stats_longterm_retention.name)
+              | map(attribute=1) | list) + ['']) | first }}
+        __longterm_wanted: "{{ stats_longterm_retention.days * 24 }}h0m0s"
+      when: not ansible_check_mode
+    - name: InfluxDB | create the long-term retention policy
+      community.docker.docker_container_exec:
+        container: "{{ influxdb_container.name }}"
+        command: >-
+          influx -ssl -host "{{ influxdb.url }}"
+          -username "{{ influxdb_users.admin[0].username }}"
+          -password "{{ influxdb_users.admin[0].password }}"
+          -execute "CREATE RETENTION POLICY {{ stats_longterm_retention.name }} ON galaxy DURATION {{ stats_longterm_retention.days }}d REPLICATION 1"
+      no_log: true
+      when: not ansible_check_mode and __longterm_duration == ''
+    - name: InfluxDB | set the duration of the long-term retention policy
+      community.docker.docker_container_exec:
+        container: "{{ influxdb_container.name }}"
+        command: >-
+          influx -ssl -host "{{ influxdb.url }}"
+          -username "{{ influxdb_users.admin[0].username }}"
+          -password "{{ influxdb_users.admin[0].password }}"
+          -execute "ALTER RETENTION POLICY {{ stats_longterm_retention.name }} ON galaxy DURATION {{ stats_longterm_retention.days }}d"
+      no_log: true
+      when: not ansible_check_mode and __longterm_duration not in ['', __longterm_wanted]
