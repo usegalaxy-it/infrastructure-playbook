@@ -454,6 +454,7 @@ tusd_instances:
       - "-upload-dir={{ tus_upload_store }}"
       - "-hooks-http=https://{{ galaxy_public_hostname }}/api/upload/hooks"
       - "-hooks-http-forward-headers=X-Api-Key,Cookie"
+      - "-hooks-enabled-events=pre-create"
 
 # RabbitMQ
 # This is used internally. Use the private ip address!

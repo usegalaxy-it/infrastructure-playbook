@@ -94,6 +94,36 @@ server {
         proxy_pass http://localhost:{{ galaxy_tusd_port }}/files;
 	}
 
+	# tusd calls this hook (pre-create) before accepting an upload.
+	# Anonymous users are rejected here, before any data reaches the disk:
+	# their upload jobs fail anyway ("You must be logged in").
+	location = /api/upload/hooks {
+		auth_request /_tus_auth;
+		error_page 401 403 = @tus_reject;
+		proxy_pass http://galaxy;
+		proxy_set_header Host $http_host;
+		proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+		proxy_set_header X-Forwarded-Proto $scheme;
+	}
+
+	# 200 for registered users (cookie or API key), 403 for anonymous ones
+	location = /_tus_auth {
+		internal;
+		proxy_method GET;
+		proxy_pass_request_body off;
+		proxy_set_header Content-Length "";
+		proxy_set_header Host $http_host;
+		proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+		proxy_set_header X-Forwarded-Proto $scheme;
+		proxy_pass http://galaxy/api/file_source_instances;
+	}
+
+	# tusd v2 hook response: reject the upload and send the message to the client
+	location @tus_reject {
+		default_type application/json;
+		return 200 '{"RejectUpload":true,"HTTPResponse":{"StatusCode":403,"Body":"You must be logged in to upload data.","Header":{"Content-Type":"text/plain; charset=utf-8"}}}';
+	}
+
 	location /phinch {
 		root /opt;
 	}
