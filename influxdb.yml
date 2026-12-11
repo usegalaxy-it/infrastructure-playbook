@@ -115,8 +115,10 @@
     #       the role gives for granted that the hostname = FQDN of the server.
     - dj-wasabi.telegraf
     # hardening
-    - os_hardening
-    - ssh_hardening
+    - role: os_hardening
+      tags: hardening   # skip with --skip-tags hardening
+    - role: ssh_hardening
+      tags: hardening   # skip with --skip-tags hardening
 
   post_tasks:
     # The role grants ALL to the Grafana user on every run; Grafana only needs READ

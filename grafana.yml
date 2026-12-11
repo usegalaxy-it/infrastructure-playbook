@@ -74,8 +74,10 @@
     - grafana.grafana.grafana
 
     ## Hardening (as in influxdb.yml): last, once everything is installed
-    - devsec.hardening.os_hardening
-    - devsec.hardening.ssh_hardening
+    - role: devsec.hardening.os_hardening
+      tags: hardening   # skip with --skip-tags hardening
+    - role: devsec.hardening.ssh_hardening
+      tags: hardening   # skip with --skip-tags hardening
 
 
   post_tasks:
