@@ -7,3 +7,8 @@ grafana_orgs_internal_dashboards_dir: /var/lib/grafana/dashboards-internal
 
 # Dashboards of the internal org in the repo
 grafana_orgs_internal_dashboards_src: "{{ playbook_dir }}/files/grafana/dashboards-internal/"
+
+# Alerting of the internal org: rules from this file (groups), contact points and
+# notification policy from grafana_orgs_internal_alerting. Empty: nothing provisioned.
+grafana_orgs_internal_alert_rules: "{{ playbook_dir }}/files/grafana/alerting/rules.yml"
+grafana_orgs_internal_alerting: {}

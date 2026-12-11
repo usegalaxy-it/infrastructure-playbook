@@ -1,0 +1,465 @@
+# Alert rules of the internal Grafana org, provisioned by roles_dev/grafana_orgs (orgId added there).
+# Contact points and the notification policy are in inventories/<env>/group_vars/grafana.yml.
+# 'services' was exported from the Grafana UI (11/12/2026); 'storage' goes with the Storage dashboard.
+groups:
+- name: services
+  interval: 1m
+  rules:
+  - uid: eg61sbwey2874b
+    title: Service status failed
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 300
+        to: 0
+      datasourceUid: status
+      model:
+        intervalMs: 1000
+        maxDataPoints: 43200
+        query: SELECT last("result_code") FROM "net_response", "http_response" WHERE "service" =~ /.+/ AND $timeFilter GROUP BY "service"
+        rawQuery: true
+        refId: A
+        resultFormat: time_series
+    - refId: B
+      queryType: expression
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params: []
+            type: gt
+          operator:
+            type: and
+          query:
+            params: []
+          reducer:
+            params: []
+            type: last
+          type: query
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        reducer: last
+        refId: B
+        type: reduce
+    - refId: C
+      queryType: expression
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 0
+            type: gt
+          operator:
+            type: and
+          query:
+            params:
+            - C
+          reducer:
+            params: []
+            type: last
+          type: query
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: B
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: C
+        type: threshold
+    noDataState: Alerting
+    execErrState: Error
+    for: 4m
+    isPaused: false
+    annotations:
+      summary: '{{ $labels.service }} does not answer (http_response/net_response result_code > 0)'
+  - uid: dg61w3m34h14wa
+    title: Systemd not active
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 300
+        to: 0
+      datasourceUid: status
+      model:
+        intervalMs: 1000
+        maxDataPoints: 43200
+        query: SELECT last("active_code") FROM "systemd_units" WHERE $timeFilter GROUP BY "host", "name"
+        rawQuery: true
+        refId: A
+        resultFormat: time_series
+    - refId: B
+      queryType: expression
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params: []
+            type: gt
+          operator:
+            type: and
+          query:
+            params: []
+          reducer:
+            params: []
+            type: last
+          type: query
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        reducer: last
+        refId: B
+        type: reduce
+    - refId: C
+      queryType: expression
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 0
+            type: gt
+          operator:
+            type: and
+          query:
+            params:
+            - C
+          reducer:
+            params: []
+            type: last
+          type: query
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: B
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: C
+        type: threshold
+    noDataState: OK
+    execErrState: Error
+    for: 4m
+    isPaused: false
+    annotations:
+      summary: '{{ $labels.name }} is not active on {{ $labels.host }}'
+  - uid: bg61wf6it2io0b
+    title: Host not reporting
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 21600
+        to: 60
+      datasourceUid: status
+      model:
+        intervalMs: 1000
+        maxDataPoints: 43200
+        query: SELECT count("active_code") FROM "systemd_units" WHERE "name" = 'telegraf.service' AND $timeFilter GROUP BY time(1m), "host" fill(0)
+        rawQuery: true
+        refId: A
+        resultFormat: time_series
+    - refId: B
+      queryType: expression
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params: []
+            type: gt
+          operator:
+            type: and
+          query:
+            params: []
+          reducer:
+            params: []
+            type: last
+          type: query
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        reducer: last
+        refId: B
+        type: reduce
+    - refId: C
+      queryType: expression
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 1
+            type: lt
+          operator:
+            type: and
+          query:
+            params:
+            - C
+          reducer:
+            params: []
+            type: last
+          type: query
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: B
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: C
+        type: threshold
+    noDataState: Alerting
+    execErrState: Alerting
+    for: 4m
+    isPaused: false
+    annotations:
+      summary: '{{ $labels.host }} sends no metrics (telegraf.service not reporting)'
+  folder: Alerts
+- name: storage
+  interval: 5m
+  rules:
+  - uid: usit-share-80
+    title: Shared storage over 80%
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: P9B81C0353945995B
+      model:
+        intervalMs: 1000
+        maxDataPoints: 43200
+        query: SELECT last("used_percent") FROM "disk" WHERE "path" = '/data/share' AND $timeFilter
+        rawQuery: true
+        refId: A
+        resultFormat: time_series
+    - refId: B
+      queryType: expression
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: A
+        reducer: last
+        refId: B
+        type: reduce
+    - refId: C
+      queryType: expression
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: B
+        refId: C
+        type: threshold
+        conditions:
+        - evaluator:
+            params:
+            - 80
+            type: gt
+    noDataState: OK
+    execErrState: Error
+    for: 15m
+    isPaused: false
+    annotations:
+      summary: /data/share is {{ printf "%.1f" $values.B.Value }}% full
+  - uid: usit-share-90
+    title: Shared storage over 90%
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: P9B81C0353945995B
+      model:
+        intervalMs: 1000
+        maxDataPoints: 43200
+        query: SELECT last("used_percent") FROM "disk" WHERE "path" = '/data/share' AND $timeFilter
+        rawQuery: true
+        refId: A
+        resultFormat: time_series
+    - refId: B
+      queryType: expression
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: A
+        reducer: last
+        refId: B
+        type: reduce
+    - refId: C
+      queryType: expression
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: B
+        refId: C
+        type: threshold
+        conditions:
+        - evaluator:
+            params:
+            - 90
+            type: gt
+    noDataState: OK
+    execErrState: Error
+    for: 15m
+    isPaused: false
+    annotations:
+      summary: /data/share is {{ printf "%.1f" $values.B.Value }}% full
+  - uid: usit-vm-disk-90
+    title: VM disk over 90%
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: P9B81C0353945995B
+      model:
+        intervalMs: 1000
+        maxDataPoints: 43200
+        query: SELECT last("used_percent") FROM "disk" WHERE "path" !~ /^\/(run|dev|boot|cvmfs)/ AND "path" != '/data/share' AND $timeFilter GROUP BY "host", "path"
+        rawQuery: true
+        refId: A
+        resultFormat: time_series
+    - refId: B
+      queryType: expression
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: A
+        reducer: last
+        refId: B
+        type: reduce
+    - refId: C
+      queryType: expression
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: B
+        refId: C
+        type: threshold
+        conditions:
+        - evaluator:
+            params:
+            - 90
+            type: gt
+    noDataState: OK
+    execErrState: Error
+    for: 15m
+    isPaused: false
+    annotations:
+      summary: '{{ $labels.path }} on {{ $labels.host }} is {{ printf "%.0f" $values.B.Value }}% full'
+  - uid: usit-tus-overdue
+    title: tus uploads not cleaned
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 1800
+        to: 0
+      datasourceUid: P9B81C0353945995B
+      model:
+        intervalMs: 1000
+        maxDataPoints: 43200
+        query: SELECT last("count") FROM "filecount" WHERE "files" = 'overdue' AND $timeFilter
+        rawQuery: true
+        refId: A
+        resultFormat: time_series
+    - refId: B
+      queryType: expression
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: A
+        reducer: last
+        refId: B
+        type: reduce
+    - refId: C
+      queryType: expression
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: B
+        refId: C
+        type: threshold
+        conditions:
+        - evaluator:
+            params:
+            - 0
+            type: gt
+    noDataState: OK
+    execErrState: Error
+    for: 1h
+    isPaused: false
+    annotations:
+      summary: '{{ $values.B.Value }} files in tus/ are older than 8 days: fs-maintenance (tmpwatch, 01:15) is not running'
+  folder: Alerts

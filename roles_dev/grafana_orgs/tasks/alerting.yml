@@ -1,0 +1,37 @@
+---
+# Written here and not through grafana_alert_resources of the grafana.grafana role,
+# for the same reason as the datasources: the internal org id is only known once
+# the org exists. orgId is added to every contact point, policy and rule group.
+- name: Grafana orgs | alerting of the internal organization
+  ansible.builtin.copy:
+    dest: /etc/grafana/provisioning/alerting/internal.yml
+    content: |
+      apiVersion: 1
+      contactPoints:
+      {{ grafana_orgs_internal_alerting.contactPoints | default([])
+         | map('combine', {'orgId': _grafana_internal_org_id | int})
+         | list | to_nice_yaml(indent=2) | indent(2, first=true) }}
+      policies:
+      {{ grafana_orgs_internal_alerting.policies | default([])
+         | map('combine', {'orgId': _grafana_internal_org_id | int})
+         | list | to_nice_yaml(indent=2) | indent(2, first=true) }}
+      groups:
+      {{ (lookup('ansible.builtin.file', grafana_orgs_internal_alert_rules) | from_yaml).groups
+         | map('combine', {'orgId': _grafana_internal_org_id | int})
+         | list | to_nice_yaml(indent=2, width=1000) | indent(2, first=true) }}
+    owner: root
+    group: grafana
+    mode: "0640"
+  register: _grafana_internal_alerting
+  when: grafana_orgs_internal_alerting | length > 0
+  no_log: true   # the contact points hold the Telegram bot token
+
+- name: Grafana orgs | reload provisioned alerting
+  ansible.builtin.uri:
+    url: "{{ grafana_orgs_api_url }}/api/admin/provisioning/alerting/reload"
+    method: POST
+    user: "{{ grafana_secrets.admin_user }}"
+    password: "{{ grafana_secrets.admin_password }}"
+    force_basic_auth: true
+  when: _grafana_internal_alerting is changed
+  no_log: true

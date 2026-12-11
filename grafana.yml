@@ -8,6 +8,7 @@
 # Secrets in {{ stats_secrets_file }}:
 #   influxdb.{url,grafana.username,grafana.password}
 #   grafana_secrets.{admin_user,admin_password,secret_key,db_password}
+#   grafana_secrets.{telegram_bot_token,telegram_chat_id}   (alerting; a different chat in dev and prod)
 #
 # Telegraf on this VM is installed by telegraf.yml.
 

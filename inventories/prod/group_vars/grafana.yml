@@ -200,6 +200,22 @@ grafana_internal_datasources:
     jsonData: {dbName: galaxy_stats, httpMode: GET}
     secureJsonData: {password: "{{ influxdb.grafana_internal.password }}"}
 
+# Alerting of the internal org (roles_dev/grafana_orgs): rules in files/grafana/alerting/rules.yml,
+# notifications to Telegram (prod channel; bot token and chat id in the stats secrets file).
+# An SMTP contact point can be added when the mail server is there.
+grafana_orgs_internal_alerting:
+  contactPoints:
+    - name: telegram
+      receivers:
+        - uid: telegram-prod
+          type: telegram
+          settings:
+            bottoken: "{{ grafana_secrets.telegram_bot_token }}"
+            chatid: "{{ grafana_secrets.telegram_chat_id }}"
+  policies:
+    - receiver: telegram
+      group_by: [grafana_folder, alertname]
+
 # ---------- prod only ----------
 grafana_public_name: "stats.usegalaxy.it"   # TODO: final name
 grafana_root_url: "https://{{ grafana_public_name }}/"
