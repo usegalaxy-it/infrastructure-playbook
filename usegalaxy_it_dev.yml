@@ -213,18 +213,19 @@
         minute: "0"
         hour: "*/3"
         job: "/bin/docker system prune --all -f > /dev/null"
-    # Galaxy sessions: gxadmin local functions (files/gxadmin/gxadmin-local.sh:
-    # sessions-expire, logout-all) and the nightly absolute session limit.
+    # gxadmin local functions (files/gxadmin/gxadmin-local.sh: sessions-expire,
+    # logout-all, logout-user, job-trace) and the nightly absolute session limit.
     # Galaxy has no absolute limit of its own (session_duration is an inactivity timeout).
     # Only these tasks: ansible-playbook usegalaxy_it_<env>.yml --tags galaxy_sessions
+    # (only the functions: --tags gxadmin_local)
     - name: gxadmin local functions | directory
-      tags: galaxy_sessions
+      tags: [galaxy_sessions, gxadmin_local]
       ansible.builtin.file:
         path: /etc/gxadmin
         state: directory
         mode: "0755"
     - name: gxadmin local functions | file
-      tags: galaxy_sessions
+      tags: [galaxy_sessions, gxadmin_local]
       ansible.builtin.copy:
         src: gxadmin/gxadmin-local.sh
         dest: /etc/gxadmin/gxadmin-local.sh
@@ -232,7 +233,7 @@
     # Login shells (sudo -iu galaxy) do not read ~/.bashrc, where hxr.postgres-connection
     # puts PGHOST/PGUSER: set them here too. The password stays in ~galaxy/.pgpass.
     - name: gxadmin local functions | environment for login shells
-      tags: galaxy_sessions
+      tags: [galaxy_sessions, gxadmin_local]
       ansible.builtin.copy:
         content: |
           export GXADMIN_SITE_SPECIFIC=/etc/gxadmin/gxadmin-local.sh

@@ -6,7 +6,8 @@
 # PGHOST/PGPORT/PGUSER/PGDATABASE (/etc/profile.d/gxadmin.sh) and ~/.pgpass
 # (hxr.postgres-connection).
 #
-# Without --commit they only count what they would change.
+# The session commands change nothing without --commit: they only count.
+# job-trace only reads (database, HTCondor, journal of the job handler).
 
 local_sessions-expire() { ## <days> [--commit]: Log out users whose Galaxy session was created more than <days> days ago
 	handle_help "$@" <<-EOF
@@ -126,6 +127,141 @@ local_logout-user() { ## <user>... [--file <list>] [--commit]: Log out the given
 		                  WHERE id::text = x OR lower(email) = x OR lower(username) = x)"
 
 	__usegalaxy_it_invalidate_sessions "user_id IN (SELECT id FROM galaxy_user WHERE $match)" "$commit"
+}
+
+local_job-trace() { ## <job id> | --cluster <id>: Follow a job from Galaxy to HTCondor (node, exit) and the job handler log
+	handle_help "$@" <<-EOF
+		Puts together what is known about one job, from three places:
+
+		- Galaxy's database: user, tool, state, exit code of the tool, destination,
+		  handler, HTCondor cluster id, stderr of the tool and of the job;
+		- HTCondor (condor_history, or condor_q while it runs): the node and slot it
+		  ran on, how HTCondor saw it end, run time and memory;
+		- the journal of its job handler (galaxy-handler@N), from its creation to its
+		  last update: the lines that name the job.
+
+		A job can be given by its Galaxy id or by its HTCondor cluster id.
+		HTCondor only sees the script Galaxy submits: "Completed, exit code 0" there
+		with the job in error in Galaxy means the tool failed (see the tool exit code
+		and stderr), not the node. Times are UTC, as in the database.
+
+		The journal can be read by root or by users in the systemd-journal group:
+		otherwise the command to run is printed.
+
+		    $ gxadmin local job-trace 17
+		    $ gxadmin local job-trace --cluster 4242
+	EOF
+
+	local job="" cluster=""
+	case "$1" in
+		--cluster) cluster="$2" ;;
+		*) job="$1" ;;
+	esac
+	if [[ -n "$cluster" && ! "$cluster" =~ ^[0-9]+$ ]] || [[ -z "$cluster" && ! "$job" =~ ^[0-9]+$ ]]; then
+		error "Usage: gxadmin local job-trace <job id> | --cluster <id>"
+		exit 1
+	fi
+
+	local where="j.id = ${job}"
+	[[ -n "$cluster" ]] && where="j.job_runner_name = 'htcondor' AND j.job_runner_external_id = '${cluster}'"
+
+	# One line, fields separated by \x1f (not a tab: read would merge empty fields)
+	local row
+	row=$(psql -X -q -t -A -F $'\x1f' -v ON_ERROR_STOP=1 -c "
+		SELECT j.id, coalesce(j.handler, ''), coalesce(j.job_runner_name, ''),
+		       coalesce(j.job_runner_external_id, ''),
+		       to_char(j.create_time - interval '1 minute', 'YYYY-MM-DD HH24:MI:SS'),
+		       to_char(j.update_time + interval '1 minute', 'YYYY-MM-DD HH24:MI:SS')
+		FROM job j WHERE ${where} ORDER BY j.id DESC LIMIT 1") || exit 1
+	if [[ -z "$row" ]]; then
+		error "No job found"
+		exit 1
+	fi
+	local handler runner extid since until
+	IFS=$'\x1f' read -r job handler runner extid since until <<< "$row"
+
+	echo "== Galaxy (database, times UTC)"
+	psql -X -q -t -A -F ': ' -v ON_ERROR_STOP=1 -c "
+		SELECT k, v FROM job j LEFT JOIN galaxy_user u ON u.id = j.user_id,
+		LATERAL (VALUES
+			(1, 'job', j.id::text),
+			(2, 'user', coalesce(u.id::text || ' ' || u.username, '(anonymous)')),
+			(3, 'tool', j.tool_id || ' ' || coalesce(j.tool_version, '')),
+			(4, 'state', j.state),
+			(5, 'tool exit code', coalesce(j.exit_code::text, '-')),
+			(6, 'destination', coalesce(j.destination_id, '-')),
+			(7, 'handler', coalesce(j.handler, '-')),
+			(8, 'runner', coalesce(j.job_runner_name, '-') || ' ' || coalesce(j.job_runner_external_id, '')),
+			(9, 'created', to_char(j.create_time, 'YYYY-MM-DD HH24:MI:SS')),
+			(10, 'updated', to_char(j.update_time, 'YYYY-MM-DD HH24:MI:SS')),
+			(11, 'info', coalesce(nullif(j.info, ''), '-'))
+		) AS t(n, k, v)
+		WHERE j.id = ${job} ORDER BY n"
+	local stream text
+	for stream in tool_stderr job_stderr; do
+		text=$(psql -X -q -t -A -v ON_ERROR_STOP=1 -c "SELECT ${stream} FROM job WHERE id = ${job}")
+		[[ -z "${text//[[:space:]]/}" ]] && continue
+		echo "-- ${stream} (last 20 lines)"
+		tail -n 20 <<< "$text"
+	done
+
+	echo
+	echo "== HTCondor"
+	if [[ "$runner" != "htcondor" || -z "$extid" ]]; then
+		echo "not an HTCondor job (runner: ${runner:-none})"
+	elif ! command -v condor_history > /dev/null; then
+		echo "condor_history not found: run this on the HTCondor submit host"
+	else
+		# Tab separated (-af:t): HoldReason has spaces, asked apart when the job is held
+		local -a attrs=(ClusterId LastRemoteHost RemoteHost JobStatus ExitCode ExitBySignal ExitSignal
+		                RemoteWallClockTime MemoryUsage RequestMemory RequestCpus EnteredCurrentStatus)
+		local out
+		out=$(condor_q "$extid" -af:t "${attrs[@]}" 2>/dev/null)
+		[[ -z "$out" ]] && out=$(condor_history "$extid" -limit 1 -af:t "${attrs[@]}" 2>/dev/null)
+		if [[ -z "$out" ]]; then
+			echo "cluster $extid: not in the queue nor in the history (history already rotated?)"
+		else
+			local cid lrh rh st ec ebs es wall mem reqmem reqcpu ecs
+			IFS=$'\t' read -r cid lrh rh st ec ebs es wall mem reqmem reqcpu ecs <<< "$out"
+			local status
+			case "$st" in
+				1) status="Idle" ;; 2) status="Running" ;; 3) status="Removed" ;;
+				4) status="Completed" ;; 5) status="Held" ;; 6) status="Transferring output" ;;
+				7) status="Suspended" ;; *) status="$st" ;;
+			esac
+			local node="$rh"
+			[[ "$node" == "undefined" || -z "$node" ]] && node="$lrh"
+			echo "cluster: $cid"
+			echo "node: $node"
+			echo "status: $status since $(date -u -d "@$ecs" '+%F %T' 2>/dev/null || echo "$ecs")"
+			if [[ "$ebs" == "true" ]]; then
+				echo "exit: killed by signal $es"
+			else
+				echo "exit: code $ec"
+			fi
+			[[ "$st" == "5" ]] && echo "hold reason: $(condor_q "$extid" -af HoldReason 2>/dev/null)"
+			echo "run time: ${wall}s, memory used: ${mem} MB of ${reqmem} MB requested, cpus: ${reqcpu}"
+		fi
+	fi
+
+	echo
+	echo "== Job handler log"
+	if [[ -z "$handler" ]]; then
+		echo "no handler assigned"
+		return
+	fi
+	local unit="galaxy-handler@${handler##*_}"
+	local host="${handler#handler_}"
+	host="${host%_*}"
+	[[ "$host" != "$(hostname -s)" ]] && echo "note: handler $handler is on host $host, not $(hostname -s)"
+	local pattern="\\(${job}[/)]|[Jj]ob ${job}\\b"
+	if [[ "$(id -u)" != "0" ]] && ! id -nG | grep -qwE 'systemd-journal|adm'; then
+		echo "cannot read the journal as $(whoami); run:"
+		echo "  sudo journalctl -u $unit --utc --since '$since UTC' --until '$until UTC' -o cat | grep -E '$pattern'"
+		return
+	fi
+	local cmd=(journalctl -u "$unit" --utc --since "$since UTC" --until "$until UTC" -o cat)
+	"${cmd[@]}" | grep -E "$pattern" | sed -E 's/ \[pN:[^]]*\]//'
 }
 
 # Helper (not a gxadmin command): $1 = extra WHERE condition, $2 = 1 to commit
