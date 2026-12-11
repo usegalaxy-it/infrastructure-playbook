@@ -2,12 +2,20 @@
 #
 # Installed in /etc/gxadmin/gxadmin-local.sh by usegalaxy_it_<env>.yml;
 # GXADMIN_SITE_SPECIFIC points here (/etc/profile.d/gxadmin.sh, cron).
-# Run them as the galaxy user (sudo -iu galaxy): the database connection comes from
-# PGHOST/PGPORT/PGUSER/PGDATABASE (/etc/profile.d/gxadmin.sh) and ~/.pgpass
-# (hxr.postgres-connection).
+# Run them as the galaxy user (sudo -iu galaxy) or as root in a login shell
+# (sudo -i): the database connection comes from PGHOST/PGPORT/PGUSER/PGDATABASE
+# (/etc/profile.d/gxadmin.sh) and the galaxy user's ~/.pgpass (hxr.postgres-connection).
 #
 # The session commands change nothing without --commit: they only count.
-# job-trace only reads (database, HTCondor, journal of the job handler).
+# job-trace only reads (database, HTCondor, journal of the job handler); as root it
+# also shows the journal, which the galaxy user cannot read.
+
+# As root, use the galaxy user's .pgpass: the database password stays in one place
+if [[ "$(id -u)" == "0" && -z "${PGPASSFILE:-}" ]]; then
+	__usegalaxy_it_pgpass="$(getent passwd galaxy | cut -d: -f6)/.pgpass"
+	[[ -r "$__usegalaxy_it_pgpass" ]] && export PGPASSFILE="$__usegalaxy_it_pgpass"
+	unset __usegalaxy_it_pgpass
+fi
 
 local_sessions-expire() { ## <days> [--commit]: Log out users whose Galaxy session was created more than <days> days ago
 	handle_help "$@" <<-EOF
@@ -145,8 +153,8 @@ local_job-trace() { ## <job id> | --cluster <id>: Follow a job from Galaxy to HT
 		with the job in error in Galaxy means the tool failed (see the tool exit code
 		and stderr), not the node. Times are UTC, as in the database.
 
-		The journal can be read by root or by users in the systemd-journal group:
-		otherwise the command to run is printed.
+		Run it as root (sudo -i) to get all three parts: the galaxy user cannot read
+		the journal, and then the command to run is printed instead.
 
 		    $ gxadmin local job-trace 17
 		    $ gxadmin local job-trace --cluster 4242
