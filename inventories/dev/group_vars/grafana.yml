@@ -212,6 +212,10 @@ grafana_orgs_internal_alerting:
           settings:
             bottoken: "{{ grafana_secrets.telegram_bot_token }}"
             chatid: "{{ grafana_secrets.telegram_chat_id }}"
+            parse_mode: HTML
+            disable_web_page_preview: true
+            # Go template from files/grafana/alerting/telegram.tmpl; !unsafe: not Jinja
+            message: !unsafe '{{ template "usit.telegram.message" . }}'
   policies:
     - receiver: telegram
       group_by: [grafana_folder, alertname]

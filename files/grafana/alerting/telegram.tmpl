@@ -1,0 +1,43 @@
+{{/*
+  Telegram message of the internal org (parse_mode HTML), used by the contact point
+  in inventories/<env>/group_vars/grafana.yml. One message per group of alerts
+  (same rule): firing first, one line per alert with its summary, then resolved,
+  one line per alert with what it was about (service, unit, path, host).
+  Grafana's own errors (query failed, no data) are said in plain words.
+*/}}
+
+{{ define "usit.title" -}}
+{{ if eq .alertname "DatasourceError" }}Query failed: {{ .rulename }}
+{{- else if eq .alertname "DatasourceNoData" }}No data: {{ .rulename }}
+{{- else }}{{ .alertname }}{{ end }}
+{{- end }}
+
+{{ define "usit.alert" -}}
+{{ if eq .Labels.alertname "DatasourceError" }}{{ with .Annotations.Error }}{{ . | html }}{{ else }}the query failed{{ end }}
+{{- else if .Annotations.summary }}{{ .Annotations.summary | html }}
+{{- else }}{{ range .Labels.SortedPairs }}{{ if and (ne .Name "alertname") (ne .Name "grafana_folder") (ne .Name "rulename") }}{{ .Name }}={{ .Value | html }} {{ end }}{{ end }}
+{{- end }}
+{{- end }}
+
+{{ define "usit.where" -}}
+{{ with .service }}{{ . | html }}{{ end }}
+{{- with .name }}{{ . | html }}{{ end }}
+{{- with .path }}{{ . | html }}{{ end }}
+{{- with .host }} on {{ . | html }}{{ end }}
+{{- end }}
+
+{{ define "usit.telegram.message" -}}
+{{ if .Alerts.Firing -}}
+🔴 <b>{{ template "usit.title" .CommonLabels }}</b>
+{{ range .Alerts.Firing }}• {{ template "usit.alert" . }}
+{{ end }}
+{{- with (index .Alerts.Firing 0).Annotations.description }}<i>{{ . | html }}</i>
+{{ end }}
+{{- end }}
+{{- if .Alerts.Resolved -}}
+{{ if .Alerts.Firing }}
+{{ end }}✅ <b>{{ template "usit.title" .CommonLabels }}</b> — resolved
+{{ range .Alerts.Resolved }}{{ if or .Labels.service .Labels.name .Labels.host .Labels.path }}• {{ template "usit.where" .Labels }}
+{{ end }}{{ end }}
+{{- end }}
+{{- end }}

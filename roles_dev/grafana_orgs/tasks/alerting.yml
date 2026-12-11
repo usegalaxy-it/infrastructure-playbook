@@ -2,6 +2,7 @@
 # Written here and not through grafana_alert_resources of the grafana.grafana role,
 # for the same reason as the datasources: the internal org id is only known once
 # the org exists. orgId is added to every contact point, policy and rule group.
+# The message template (Go template, not Jinja) is copied as it is from the file.
 - name: Grafana orgs | alerting of the internal organization
   ansible.builtin.copy:
     dest: /etc/grafana/provisioning/alerting/internal.yml
@@ -15,6 +16,11 @@
       {{ grafana_orgs_internal_alerting.policies | default([])
          | map('combine', {'orgId': _grafana_internal_org_id | int})
          | list | to_nice_yaml(indent=2) | indent(2, first=true) }}
+      templates:
+        - orgId: {{ _grafana_internal_org_id | int }}
+          name: usegalaxy-it
+          template: |
+      {{ lookup('ansible.builtin.file', grafana_orgs_internal_alert_template) | indent(12, first=true) }}
       groups:
       {{ (lookup('ansible.builtin.file', grafana_orgs_internal_alert_rules) | from_yaml).groups
          | map('combine', {'orgId': _grafana_internal_org_id | int})

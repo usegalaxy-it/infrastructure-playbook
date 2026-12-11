@@ -83,7 +83,8 @@ groups:
     for: 4m
     isPaused: false
     annotations:
-      summary: '{{ $labels.service }} does not answer (http_response/net_response result_code > 0)'
+      summary: '{{ $labels.service }} does not answer'
+      description: 'The Telegraf check (http_response/net_response) has been failing for at least 4 minutes (result_code {{ $values.B.Value }}: 1 timeout, 2 connection refused, 3+ unexpected response).'
   - uid: dg61w3m34h14wa
     title: Systemd not active
     condition: C
@@ -163,6 +164,7 @@ groups:
     isPaused: false
     annotations:
       summary: '{{ $labels.name }} is not active on {{ $labels.host }}'
+      description: 'systemd reports the unit as not active (active_code {{ $values.B.Value }}). Check with: systemctl status {{ $labels.name }}'
   - uid: bg61wf6it2io0b
     title: Host not reporting
     condition: C
@@ -241,7 +243,8 @@ groups:
     for: 4m
     isPaused: false
     annotations:
-      summary: '{{ $labels.host }} sends no metrics (telegraf.service not reporting)'
+      summary: '{{ with $labels.host }}{{ . }} sends no metrics{{ else }}No host sends metrics{{ end }}'
+      description: 'Telegraf writes no points to InfluxDB: VM down, telegraf stopped or InfluxDB unreachable.'
   folder: Alerts
 - name: storage
   interval: 5m
@@ -300,6 +303,7 @@ groups:
     isPaused: false
     annotations:
       summary: /data/share is {{ printf "%.1f" $values.B.Value }}% full
+      description: The shared storage is over 80%. See the Storage dashboard for what is growing.
   - uid: usit-share-90
     title: Shared storage over 90%
     condition: C
@@ -354,6 +358,7 @@ groups:
     isPaused: false
     annotations:
       summary: /data/share is {{ printf "%.1f" $values.B.Value }}% full
+      description: 'The shared storage is over 90%: jobs and uploads may fail.'
   - uid: usit-vm-disk-90
     title: VM disk over 90%
     condition: C
@@ -408,6 +413,7 @@ groups:
     isPaused: false
     annotations:
       summary: '{{ $labels.path }} on {{ $labels.host }} is {{ printf "%.0f" $values.B.Value }}% full'
+      description: Local disk of a VM over 90%.
   - uid: usit-tus-overdue
     title: tus uploads not cleaned
     condition: C
@@ -461,5 +467,6 @@ groups:
     for: 1h
     isPaused: false
     annotations:
-      summary: '{{ $values.B.Value }} files in tus/ are older than 8 days: fs-maintenance (tmpwatch, 01:15) is not running'
+      summary: '{{ $values.B.Value }} uploads in tus/ older than 8 days'
+      description: 'fs-maintenance should remove them after 7 days (tmpwatch at 01:15): check with journalctl -t fsm-uploads on the Galaxy VM.'
   folder: Alerts

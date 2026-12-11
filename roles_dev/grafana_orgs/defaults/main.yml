@@ -11,4 +11,6 @@ grafana_orgs_internal_dashboards_src: "{{ playbook_dir }}/files/grafana/dashboar
 # Alerting of the internal org: rules from this file (groups), contact points and
 # notification policy from grafana_orgs_internal_alerting. Empty: nothing provisioned.
 grafana_orgs_internal_alert_rules: "{{ playbook_dir }}/files/grafana/alerting/rules.yml"
+# Message template (usit.telegram.message), used by the contact points
+grafana_orgs_internal_alert_template: "{{ playbook_dir }}/files/grafana/alerting/telegram.tmpl"
 grafana_orgs_internal_alerting: {}
