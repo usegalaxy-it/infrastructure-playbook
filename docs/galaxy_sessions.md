@@ -19,8 +19,8 @@ is valid (`is_valid = true`).
   password** while the Keycloak session is still valid. Logging out of Galaxy
   only is not enough to block someone (see below).
 
-Anonymous sessions (`user_id IS NULL`) are not touched by anything described
-here.
+Invalidated sessions stay in the table: removing old rows is the job of the
+session cleanup (see below).
 
 ## What is deployed
 
@@ -125,10 +125,32 @@ This logs users out, it does not block them: they can log in again. To block an
 account, also sign out its Keycloak sessions and disable it in Keycloak, or
 delete the account in Galaxy.
 
+## Cleanup of old sessions
+
+Galaxy keeps a row in `galaxy_session` for every visit, anonymous ones included
+(bots and crawlers too), with the IP address and host name of the visitor, and
+never removes it. `gxadmin galaxy cleanup` does not touch this table either.
+
+The role `pdg.galaxy_session_cleanup` (TODO-049), taken from usegalaxy.be with
+the author's permission (see its README in `roles_dev/`), runs every night at
+03:15:
+
+- it deletes the sessions not used for `galaxy_session_cleanup_anonymous_days`
+  (14) if anonymous, `galaxy_session_cleanup_user_days` (90) if of a user, and
+  always keeps the newest session of each user;
+- it replaces the IP address and host name of the sessions older than
+  `galaxy_session_cleanup_ip_days` (14) with `redacted`.
+
+The cron is on in dev and off in prod (`galaxy_session_cleanup_cron_enabled`).
+Dry run and output:
+
+```bash
+cd /tmp && sudo -u galaxy DRY_RUN=1 /usr/local/bin/galaxy-session-cleanup
+journalctl -t galaxy-session-cleanup
+```
+
 ## Not done (yet)
 
-- **Anonymous sessions** (TODO-049, as on usegalaxy.be): thousands are created
-  in a few days and never removed.
 - **Logging out a Galaxy group** (`--group <name>`): for now, put its users in a
   file and use `logout-user --file`.
 - **A blocklist applied by cron**: discussed and not needed for now; it would
