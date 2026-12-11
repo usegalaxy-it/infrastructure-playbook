@@ -469,6 +469,22 @@ redis_connection_string: "redis://:{{ redis_requirepass }}@{{ rabbitmq_url }}:63
 
 ## Telegraf
 telegraf_plugins_extra:
+  # Storage dashboard: files and size of tus/, and of the files fs-maintenance should have removed
+  tus_files:
+    plugin: "filecount"
+    config:
+      - directories = ["{{ tus_upload_store }}"]
+      - interval = "5m"
+    tags:
+      - files = "all"
+  tus_files_older_7d:
+    plugin: "filecount"
+    config:
+      - directories = ["{{ tus_upload_store }}"]
+      - mtime = "168h"
+      - interval = "5m"
+    tags:
+      - files = "older_7d"
   listen_galaxy_routes:
     plugin: "statsd"
     config:
