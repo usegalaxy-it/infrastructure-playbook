@@ -481,8 +481,8 @@
     {
       "id": 10,
       "type": "stat",
-      "title": "Files older than 7 days",
-      "description": "fs-maintenance removes them every night at 01:15: a value above 0 after that means the cleanup is not running.",
+      "title": "Files older than 8 days",
+      "description": "fs-maintenance removes files older than 7 days every night at 01:15, so a file can stay up to 8 days. A value above 0 means the cleanup is not running.",
       "datasource": {
         "type": "influxdb",
         "uid": "P9B81C0353945995B"
@@ -501,7 +501,7 @@
             "uid": "P9B81C0353945995B"
           },
           "rawQuery": true,
-          "query": "SELECT last(\"count\") FROM \"filecount\" WHERE \"files\" = 'older_7d' AND $timeFilter",
+          "query": "SELECT last(\"count\") FROM \"filecount\" WHERE \"files\" = 'overdue' AND $timeFilter",
           "resultFormat": "time_series"
         }
       ],
@@ -545,7 +545,7 @@
     {
       "id": 11,
       "type": "stat",
-      "title": "Size of files older than 7 days",
+      "title": "Size of files older than 8 days",
       "description": "",
       "datasource": {
         "type": "influxdb",
@@ -565,7 +565,7 @@
             "uid": "P9B81C0353945995B"
           },
           "rawQuery": true,
-          "query": "SELECT last(\"size_bytes\") FROM \"filecount\" WHERE \"files\" = 'older_7d' AND $timeFilter",
+          "query": "SELECT last(\"size_bytes\") FROM \"filecount\" WHERE \"files\" = 'overdue' AND $timeFilter",
           "resultFormat": "time_series"
         }
       ],
@@ -636,9 +636,9 @@
             "uid": "P9B81C0353945995B"
           },
           "rawQuery": true,
-          "query": "SELECT mean(\"size_bytes\") FROM \"filecount\" WHERE \"files\" = 'older_7d' AND $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT mean(\"size_bytes\") FROM \"filecount\" WHERE \"files\" = 'overdue' AND $timeFilter GROUP BY time($__interval) fill(null)",
           "resultFormat": "time_series",
-          "alias": "Older than 7 days"
+          "alias": "Older than 8 days"
         }
       ],
       "fieldConfig": {

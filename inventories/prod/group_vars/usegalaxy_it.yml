@@ -484,6 +484,7 @@ redis_connection_string: "redis://:{{ redis_requirepass }}@{{ rabbitmq_url }}:63
 ## Telegraf
 telegraf_plugins_extra:
   # Storage dashboard: files and size of tus/, and of the files fs-maintenance should have removed
+  # (8 days: fs-maintenance removes files older than 7 days once a night, so up to 7 days + 1 is normal)
   tus_files:
     plugin: "filecount"
     config:
@@ -491,14 +492,14 @@ telegraf_plugins_extra:
       - interval = "5m"
     tags:
       - files = "all"
-  tus_files_older_7d:
+  tus_files_overdue:
     plugin: "filecount"
     config:
       - directories = ["{{ tus_upload_store }}"]
-      - mtime = "168h"
+      - mtime = "192h"
       - interval = "5m"
     tags:
-      - files = "older_7d"
+      - files = "overdue"
   listen_galaxy_routes:
     plugin: "statsd"
     config:
