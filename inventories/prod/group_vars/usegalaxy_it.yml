@@ -464,6 +464,20 @@ tusd_instances:
       - "-hooks-http=https://{{ dns_name }}/api/upload/hooks"
       - "-hooks-http-forward-headers=X-Api-Key,Cookie"
 
+# Galaxy session cleanup (pdg.galaxy_session_cleanup, copied from usegalaxy.be into roles_dev,
+# TODO-049): every night deletes sessions unused for N days (anonymous and logged-in; a user's newest
+# session is kept) and replaces the IP address of sessions older than N days with "redacted".
+# Dry run on the Galaxy VM: sudo -u galaxy DRY_RUN=1 /usr/local/bin/galaxy-session-cleanup
+# _galaxy_db_host (the IP, in the vault): ~/.pgpass is written with it and libpq matches the host exactly
+galaxy_session_cleanup_pghost: "{{ _galaxy_db_host }}"
+galaxy_session_cleanup_pguser: "{{ postgres_user }}"
+galaxy_session_cleanup_pgdatabase: "{{ _galaxy_db_name }}"
+galaxy_session_cleanup_user: "{{ galaxy_user.name }}"
+galaxy_session_cleanup_anonymous_days: 14
+galaxy_session_cleanup_user_days: 90
+galaxy_session_cleanup_ip_days: 14
+galaxy_session_cleanup_cron_enabled: false  # turn on after a few nights in dev
+
 # RabbitMQ
 # This is used internally. Use the private ip address!
 rabbitmq_url: "{{ hostvars[groups['rabbitmq'][0]]['ansible_host'] }}"

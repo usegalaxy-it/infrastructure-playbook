@@ -376,6 +376,8 @@
     # - usegalaxy-eu.subdomain-themes      # Custom subdomain themes # TODO currently we don't have subdomains
     - usegalaxy-eu.limits                # Prevent out of control processes 
     # - usegalaxy-eu.fs-maintenance        # Filesystems maintenance scripts.
+    - role: pdg.galaxy_session_cleanup    # Old sessions and their IP addresses (TODO-049)
+      tags: galaxy_session_cleanup
     - usegalaxy-eu.logrotate             # Rotate logs # NOTE need to fix log path
     - usegalaxy-eu.error-pages           # Copy the NGINX error pages # TODO create role for error page and role for usegalaxy.it
     
