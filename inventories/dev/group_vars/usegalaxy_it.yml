@@ -462,6 +462,8 @@ galaxy_session_cleanup_user: "{{ galaxy_user.name }}"
 galaxy_session_cleanup_anonymous_days: 14
 galaxy_session_cleanup_user_days: 90
 galaxy_session_cleanup_ip_days: 14
+# Our Galaxy has no galaxy_user_openid table (old OpenID support removed)
+galaxy_session_cleanup_openid_table: false
 galaxy_session_cleanup_cron_enabled: true
 
 # RabbitMQ

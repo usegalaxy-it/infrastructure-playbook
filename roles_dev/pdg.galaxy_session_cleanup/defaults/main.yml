@@ -21,6 +21,10 @@ galaxy_session_cleanup_placeholder: redacted
 galaxy_session_cleanup_batch_size: 50000
 galaxy_session_cleanup_lock_timeout: 5s
 
+# Sessions linked to an OpenID login (galaxy_user_openid) cannot be deleted. Set to false on a Galaxy
+# without that table (removed with the old OpenID support), or the delete query fails.
+galaxy_session_cleanup_openid_table: true
+
 galaxy_session_cleanup_cron_enabled: true
 galaxy_session_cleanup_cron_hour: "3"
 galaxy_session_cleanup_cron_minute: "15"

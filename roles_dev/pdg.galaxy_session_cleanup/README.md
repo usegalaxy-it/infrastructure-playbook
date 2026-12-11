@@ -32,11 +32,12 @@ DRY_RUN=1 /usr/local/bin/galaxy-session-cleanup
 | `galaxy_session_cleanup_placeholder` | `redacted` | Value written instead of the IP address. |
 | `galaxy_session_cleanup_batch_size` | `50000` | Rows per statement. |
 | `galaxy_session_cleanup_lock_timeout` | `5s` | A statement gives up when it waits longer for a lock; the next run continues. |
+| `galaxy_session_cleanup_openid_table` | `true` | Keep the sessions linked to an OpenID login. Set to `false` on a Galaxy without the `galaxy_user_openid` table, or the delete query fails. |
 | `galaxy_session_cleanup_cron_enabled` | `true` | Set to `false` to install the script without the cron. |
 | `galaxy_session_cleanup_cron_hour` / `_minute` | `3` / `15` | Cron schedule. |
 
 ## Origin
 
-Taken from usegalaxy.be: [usegalaxy-be/infrastructure-playbook](https://github.com/usegalaxy-be/infrastructure-playbook), `roles/pdg.galaxy_session_cleanup`, commit `98246c6`, by Paul (`pdg`), MIT licence (`meta/main.yml`). Copied unchanged, with his permission (asked by Marco on 11/12/2026).
+Taken from usegalaxy.be: [usegalaxy-be/infrastructure-playbook](https://github.com/usegalaxy-be/infrastructure-playbook), `roles/pdg.galaxy_session_cleanup`, commit `98246c6`, by Paul (`pdg`), MIT licence (`meta/main.yml`). Copied with his permission (asked by Marco on 11/12/2026). One change: `galaxy_session_cleanup_openid_table`, because our Galaxy has no `galaxy_user_openid` table and the original query fails on it.
 
 It is not published as a standalone role, so it cannot go in `requirements.yaml`. If it is published, install it from there and remove this copy.
