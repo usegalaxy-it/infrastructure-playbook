@@ -459,6 +459,20 @@ tusd_instances:
       - "-hooks-http=https://{{ galaxy_public_hostname }}/api/upload/hooks"
       - "-hooks-http-forward-headers=X-Api-Key,Cookie"
 
+# Filesystem maintenance: tmpwatch removes files not modified for a number of days, from the cron
+# tasks in the playbook (tag fs_maintenance). Not with usegalaxy_eu.fs_maintenance: in 0.1.0 its
+# "Deploy maintenance scripts" fails with ansible-core >= 2.19 (when: "... and item.paths" is a list,
+# not a boolean) and it runs the scripts only through HTCondor.
+# tus uploads left behind: anonymous or failed uploads, pasted text, files Galaxy converted
+# (text with line ending conversion, .gz to decompress), whose original is never removed
+fsm_tus_uploads_enable: true
+fsm_tus_uploads_days: 7
+# Job working dirs are kept for now (cleanup_job: never in gxconfig.yml). If Galaxy is set to
+# remove them itself (cleanup_job: onsuccess), this removes the ones of failed jobs, plus jwd/tmp
+# and jwd/short_term_web_storage, which are inside it.
+fsm_jwd_enable: false
+fsm_jwd_days: 31
+
 # RabbitMQ
 # This is used internally. Use the private ip address!
 rabbitmq_url: "{{ hostvars[groups['rabbitmq'][0]]['ansible_host'] }}"
