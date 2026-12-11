@@ -205,27 +205,15 @@ grafana_public_name: "stats.usegalaxy.it"   # TODO: final name
 grafana_root_url: "https://{{ grafana_public_name }}/"
 grafana_anonymous_enabled: true
 
-# Public certificate
-nginx_ssl_role: usegalaxy-eu.certbot
-certbot_admin_email: usegalaxy.it@gmail.com
-certbot_agree_tos: --agree-tos
-certbot_auth_method: --webroot
-certbot_well_known_root: /srv/nginx/_well-known_root
-certbot_auto_renew: true
-certbot_auto_renew_user: root
-certbot_auto_renew_hour: "{{ 23 | random(seed=inventory_hostname) }}"
-certbot_auto_renew_minute: "{{ 59 | random(seed=inventory_hostname) }}"
-certbot_domains:
-  - "{{ grafana_public_name }}"
-certbot_environment: production
-certbot_install_method: virtualenv
-certbot_virtualenv_package_name: python3-virtualenv
-certbot_virtualenv_command: virtualenv
-certbot_share_key_users:
+# Behind the reverse proxy (10.10.9.26, public IP and certificate), which reaches Grafana on 3443.
+# Certificate signed by the internal CA: the proxy must trust it (or not verify it).
+grafana_nginx_port: 3443
+nginx_ssl_role: internal_tls
+internal_tls_sans:
+  - "DNS:{{ inventory_hostname }}"
+  - "IP:{{ ansible_host }}"
+internal_tls_key_users:
   - nginx
-certbot_post_renewal: |
-  systemctl restart nginx || true
-
 # The role uses these variables directly in 'when' with an empty-string default,
 # and ansible-core >= 2.19 rejects non-boolean conditionals. We do not use RHSM.
 grafana_rhsm_subscription: false

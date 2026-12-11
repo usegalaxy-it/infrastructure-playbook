@@ -1,7 +1,7 @@
 server {
 
-    listen 443 ssl default_server;
-    listen [::]:443 ssl default_server;
+    listen {{ grafana_nginx_port | default(443) }} ssl default_server;
+    listen [::]:{{ grafana_nginx_port | default(443) }} ssl default_server;
 
     server_name {{ inventory_hostname }};
 

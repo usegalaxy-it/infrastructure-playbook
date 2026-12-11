@@ -32,3 +32,6 @@ galaxy_cvmfs_server_urls:
   - domain: galaxyproject.org
     urls:
       - "http://cvmfs1-ufr0.galaxyproject.eu/cvmfs/@fqrn@"
+
+# Stats: InfluxDB on this network (same VM as 10.10.9.24, see group_vars/all/telegraf.yml)
+telegraf_influxdb_host: 10.10.10.26

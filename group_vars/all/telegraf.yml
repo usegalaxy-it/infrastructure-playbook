@@ -1,4 +1,7 @@
 ---
+# Address Telegraf writes to. Default: influxdb.url (secrets file). In prod the HTCondor VMs
+# (10.10.10.0/24) use the InfluxDB interface on their own network (htcondor_* group_vars).
+telegraf_influxdb_host: "{{ influxdb.url }}"
 # Telegraf configuration common to dev and prod (playbook: telegraf.yml).
 #
 # - Monitored hosts: the "telegraf" group of each inventory.
@@ -38,7 +41,7 @@ _telegraf_longterm_measurements:
 telegraf_agent_output:
   - type: influxdb
     config:
-      - urls = ["https://{{ influxdb.url }}:8086"]
+      - urls = ["https://{{ telegraf_influxdb_host }}:8086"]
       - database = "galaxy"
       - username = "{{ influxdb.node.username }}"
       - password = "{{ influxdb.node.password }}"
@@ -46,7 +49,7 @@ telegraf_agent_output:
       - namedrop = {{ (_telegraf_status_measurements + _telegraf_longterm_measurements) | to_json }}
   - type: influxdb
     config:
-      - urls = ["https://{{ influxdb.url }}:8086"]
+      - urls = ["https://{{ telegraf_influxdb_host }}:8086"]
       - database = "galaxy"
       - retention_policy = "{{ stats_longterm_retention.name }}"
       - username = "{{ influxdb.node.username }}"
@@ -55,7 +58,7 @@ telegraf_agent_output:
       - namepass = {{ _telegraf_longterm_measurements | to_json }}
   - type: influxdb
     config:
-      - urls = ["https://{{ influxdb.url }}:8086"]
+      - urls = ["https://{{ telegraf_influxdb_host }}:8086"]
       - database = "status"
       - username = "{{ influxdb.node.username }}"
       - password = "{{ influxdb.node.password }}"
