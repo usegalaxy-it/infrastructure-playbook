@@ -68,6 +68,7 @@ without typing a password.
 ## Commands
 
 All the commands only count what they would change; add `--commit` to change it.
+How the local commands are installed and run: [gxadmin_local.md](gxadmin_local.md).
 They end with a single summary line (sessions and users).
 
 ### `gxadmin local sessions-expire <days> [--commit]`

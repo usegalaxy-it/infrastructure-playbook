@@ -6,9 +6,10 @@
 # (sudo -i): the database connection comes from PGHOST/PGPORT/PGUSER/PGDATABASE
 # (/etc/profile.d/gxadmin.sh) and the galaxy user's ~/.pgpass (hxr.postgres-connection).
 #
+# List them with: gxadmin local (or gxadmin local help). Documentation: docs/gxadmin_local.md
+#
 # The session commands change nothing without --commit: they only count.
-# job-trace only reads (database, HTCondor, journal of the job handler); as root it
-# also shows the journal, which the galaxy user cannot read.
+# job-trace only reads (database, HTCondor, journal of the job handler).
 
 # As root, use the galaxy user's .pgpass: the database password stays in one place
 if [[ "$(id -u)" == "0" && -z "${PGPASSFILE:-}" ]]; then
@@ -16,6 +17,27 @@ if [[ "$(id -u)" == "0" && -z "${PGPASSFILE:-}" ]]; then
 	[[ -r "$__usegalaxy_it_pgpass" ]] && export PGPASSFILE="$__usegalaxy_it_pgpass"
 	unset __usegalaxy_it_pgpass
 fi
+
+local_help() { ## : List the usegalaxy.it local commands
+	handle_help "$@" <<-EOF
+		Lists the commands defined in this file ($GXADMIN_SITE_SPECIFIC), with
+		their arguments and description. gxadmin itself does not list them:
+		"gxadmin local", "gxadmin local -h" and "gxadmin local --help" run this too.
+	EOF
+
+	echo "usegalaxy.it local commands (gxadmin local <name> --help for details):"
+	echo
+	grep -h -o '^local_[a-z0-9_-]*()[[:space:]]*{ ## .*' "$GXADMIN_SITE_SPECIFIC" | sort |
+		sed -E 's/^local_([a-z0-9_-]+)\(\)[[:space:]]*\{ ## ?/\1 /' |
+		while IFS= read -r line; do
+			printf '  %s\n      %s\n' "${line%%: *}" "${line#*: }"
+		done
+}
+
+# gxadmin has no listing of its own for "local": these run local_help
+local_() { local_help "$@"; }
+local_-h() { local_help; }
+local_--help() { local_help; }
 
 local_sessions-expire() { ## <days> [--commit]: Log out users whose Galaxy session was created more than <days> days ago
 	handle_help "$@" <<-EOF
@@ -153,8 +175,9 @@ local_job-trace() { ## <job id> | --cluster <id>: Follow a job from Galaxy to HT
 		with the job in error in Galaxy means the tool failed (see the tool exit code
 		and stderr), not the node. Times are UTC, as in the database.
 
-		Run it as root (sudo -i) to get all three parts: the galaxy user cannot read
-		the journal, and then the command to run is printed instead.
+		The journal is read by root and by the galaxy user (systemd-journal group,
+		set in the playbook); any other user gets the command to run instead.
+		For the jobs of a user: gxadmin query jobs --user=<email|username|id>
 
 		    $ gxadmin local job-trace 17
 		    $ gxadmin local job-trace --cluster 4242
