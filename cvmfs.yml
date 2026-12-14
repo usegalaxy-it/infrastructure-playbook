@@ -18,6 +18,19 @@
       changed_when: false
   roles:
     - galaxyproject.cvmfs
+  post_tasks:
+    # `cvmfs_server info` (cvmfs_publish) only loads keys when CVMFS_PUBLIC_KEY
+    # is a directory; with a single key file, as written by add-replica, it
+    # fails with "invalid whitelist signature" (cvmfs/cvmfs#4556).
+    # snapshot/check/gc accept both forms.
+    - name: Point replica public keys to the key directory
+      ansible.builtin.lineinfile:
+        path: /etc/cvmfs/repositories.d/{{ item.repository }}/replica.conf
+        regexp: ^CVMFS_PUBLIC_KEY=
+        line: CVMFS_PUBLIC_KEY={{ item.key_dir | default('/etc/cvmfs/keys') }}
+      loop: "{{ cvmfs_repositories }}"
+      loop_control:
+        label: "{{ item.repository }}"
 
 - name: CVMFS site squid proxies
   hosts: cvmfslocalproxies
