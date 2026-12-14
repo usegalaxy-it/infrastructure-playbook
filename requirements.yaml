@@ -36,12 +36,8 @@ collections:
     version: 3.9.2
 
 roles:
-  - name: dev-sec.os-hardening
-    version: 4.2.0
   - name: dev-sec.ssh-hardening
     version: 9.7.0
-  - name: devops.tomcat7
-    version: 1.0.0
   - name: dj-wasabi.telegraf
     # retrieve from GitHub, version 0.14.2 is not available on Ansible Galaxy
     src: https://github.com/dj-wasabi/ansible-telegraf
@@ -57,9 +53,6 @@ roles:
   #  version: 0.3.2
   #- name: usegalaxy_eu.ansible_nginx_upload_module
   #  version: 1.0.0
-  - name: usegalaxy-eu.nginx
-    src: https://github.com/usegalaxy-eu/ansible-nginx
-    version: master
   - name: galaxyproject.nginx
     version: 0.7.1
   - name: galaxyproject.postgresql
@@ -87,27 +80,18 @@ roles:
   - name: usegalaxy-eu.galaxy-systemd # used only by dev deployment
     src: https://github.com/usegalaxy-eu/ansible-galaxy-systemd
     version: 2.4.0
-  - name: galaxyproject.tiaas2
-    src: https://github.com/usegalaxy-eu/ansible-tiaas2
-    version: 2.1.3
   - name: usegalaxy-eu.autoupdates
     src: https://github.com/usegalaxy-eu/ansible-autoupdates
     version: 0.0.1
   - name: usegalaxy-eu.ansible-htcondor-grycap
     src: https://github.com/usegalaxy-eu/ansible-htcondor-grycap.git
     version: fe15ce1569e93a9d1030350c42d1af79e8c3e905
-  - name: usegalaxy-eu.update-hosts
-    src: https://github.com/usegalaxy-eu/ansible-update-hosts
-    version: 0.4.0
   - name: usegalaxy_eu.gie_proxy
     src: https://github.com/usegalaxy-eu/ansible-gie-proxy
     version: 0.2.0
   - name: usegalaxy-eu.autofs
     src: https://github.com/usegalaxy-eu/ansible-autofs
     version: 1.3.0
-  - name: usegalaxy_eu.fs_maintenance
-    version: 0.1.0
-    src: https://github.com/usegalaxy-eu/ansible-fs-maintenance
   - name: galaxyproject.tusd
     version: 0.0.1
   - name: usegalaxy_eu.rabbitmqserver
@@ -116,10 +100,6 @@ roles:
     version: 2.0.0
   - name: usegalaxy_eu.flower
     version: 2.2.0
-  - name: paprikant.beacon
-    src: https://github.com/Paprikant/ansible-role-beacon
-  - name: paprikant.beacon-importer
-    src: https://github.com/Paprikant/ansible-role-beacon_importer
   - name: galaxyproject.miniconda
     src: https://github.com/galaxyproject/ansible-miniconda.git
     version: 0.3.4
