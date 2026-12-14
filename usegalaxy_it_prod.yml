@@ -46,7 +46,7 @@
     # Define galaxy_user id and gid
     # this is done to submit jobs to htcondor with proper id and gid.
     # galaxy:x:1000:1000::/home/galaxy:/opt/galaxy
-    # This is managed in galaxy_user_ids.yml and usegalaxy_it_01
+    # This is managed in galaxy_user_ids.yml
     - name: Set galaxy_user id
       set_fact:
         galaxy_uid: '{{ usegalaxy_prod.galaxy_uid }}'

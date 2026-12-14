@@ -1,9 +1,0 @@
----
-- name: Sync to NFS
-  hosts: sn06
-  become: true
-  vars:
-    execute_galaxy_sync_to_nfs: true
-
-  roles:
-    - usegalaxy-eu.rsync-to-nfs
