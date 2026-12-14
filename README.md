@@ -128,3 +128,58 @@ it unredacted. After the run, check the stack on the Keycloak VM:
 docker ps --format '{{.Names}}\t{{.Image}}\t{{.Status}}'
 curl -sI https://auth.elixirservices.it/ | head -1
 ```
+
+### CVMFS Stratum 1 and squid proxies (`cvmfs.yml`)
+
+`cvmfs.yml` has two plays, one per inventory group (see #81):
+   - `cvmfsstratum1servers` (`vm-stratum-01`, public name `cvmfs1.elixirservices.it`): CVMFS Stratum 1. Replicas
+     live in `/srv/cvmfs` on the 60 TB volume mounted on `/srv`. Squid listens on ports 80 and 8000 in front of Apache
+     (port 8008, localhost only). Variables: `inventories/prod/group_vars/cvmfsstratum1servers.yml`
+   - `cvmfslocalproxies` (`vm-squid-01`, `vm-squid-02`): squid forward proxies on port 3128 for the CVMFS clients of
+     our two private networks. The cache is on the 1 TB volume mounted on `/var/spool/cvmfs`. Variables:
+     `inventories/prod/group_vars/cvmfslocalproxies.yml`, template `templates/cvmfs/localproxy_squid.conf.j2`
+   - `secret_group_vars/os.yml` (sudo password): **not tracked in this repository**, it exists only on the control VM
+
+Each play first checks that its data volume is mounted (`/srv`, `/var/spool/cvmfs`) and stops if it is not.
+
+The roles come from `requirements.yaml` (`galaxyproject.cvmfs` is pinned to a commit of upstream `main`). After
+changing them, update the installed roles:
+
+```
+ansible-galaxy role install -r requirements.yaml --force
+```
+
+**Stratum 1.** The replicated repositories are listed in `usegalaxy_it_cvmfs_replicas`. Add them one at a time:
+when a repository is added, the play runs its initial snapshot and waits for it to finish. This takes minutes for
+`cvmfs-config`, but many hours for `data` or `singularity`. Run the play in `tmux`, so that a dropped SSH session
+does not interrupt it:
+
+```
+tmux new -s cvmfs
+ansible-playbook -i inventories/prod cvmfs.yml --limit cvmfsstratum1servers 2>&1 | tee ~/cvmfs-$(date +%F).log
+# detach: Ctrl-b d, reattach: tmux attach -t cvmfs
+```
+
+Re-running the play does not snapshot existing replicas again. A cron job (`/etc/cron.d/ansible_cvmfs_stratum1_snapshot`)
+keeps them up to date. Check a replica on the Stratum 1:
+
+```
+cvmfs_server info <repository>
+curl -sI http://localhost/cvmfs/<repository>/.cvmfspublished         # squid, port 80
+curl -sI http://127.0.0.1:8008/cvmfs/<repository>/.cvmfspublished    # Apache
+curl -sI http://cvmfs1.elixirservices.it/cvmfs/<repository>/.cvmfspublished   # public name, from outside
+```
+
+**Squid proxies.**
+
+```
+ansible-playbook -i inventories/prod cvmfs.yml --limit cvmfslocalproxies
+```
+
+Then, from a node on each network, check that the proxy forwards to our Stratum 1:
+
+```
+curl -sI -x http://<squid>:3128 http://<stratum1 internal IP>/cvmfs/cvmfs-config.galaxyproject.org/.cvmfspublished
+```
+
+The CVMFS clients (Galaxy, Celery, HTCondor nodes) are configured by their own playbooks.

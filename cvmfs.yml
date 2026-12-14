@@ -10,6 +10,8 @@
 - name: CVMFS Stratum 1 (cvmfs1.elixirservices.it)
   hosts: cvmfsstratum1servers
   become: true
+  vars_files:
+    - secret_group_vars/os.yml
   pre_tasks:
     - name: Check that the replica volume is mounted on /srv
       ansible.builtin.command: findmnt --mountpoint /srv
@@ -20,6 +22,8 @@
 - name: CVMFS site squid proxies
   hosts: cvmfslocalproxies
   become: true
+  vars_files:
+    - secret_group_vars/os.yml
   pre_tasks:
     - name: Check that the squid cache volume is mounted
       ansible.builtin.command: findmnt --mountpoint {{ cvmfs_localproxy_cache_dir.dir }}
