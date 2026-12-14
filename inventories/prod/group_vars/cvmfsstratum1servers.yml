@@ -13,7 +13,7 @@ galaxy_cvmfs_repos_enabled: false
 # (the initial snapshot runs inside the play and takes many hours).
 usegalaxy_it_cvmfs_replicas:
   - cvmfs-config.galaxyproject.org
-  # - data.galaxyproject.org
+  - data.galaxyproject.org
   # - singularity.galaxyproject.org
   # - idc.galaxyproject.org
   # - main.galaxyproject.org
