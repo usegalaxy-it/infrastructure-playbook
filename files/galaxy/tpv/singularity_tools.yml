@@ -55,3 +55,7 @@ tools:
   'toolshed.g2.bx.psu.edu/repos/iuc/compleasm/compleasm/.*': {scheduling: {require: [singularity]}} # conda env has no CA bundle, download of file_versions.tsv.hash fails (UG-103)
   'toolshed.g2.bx.psu.edu/repos/bgruening/bionano_scaffold/bionano_scaffold/.*': {scheduling: {require: [singularity]}} # image not from BioContainers
   'toolshed.g2.bx.psu.edu/repos/iuc/brew3r_r/brew3r_r/.*': {scheduling: {require: [singularity]}} # broken conda env (12/11)
+  # MultiQC: Conda envs drift to versions the release was not built for (__multiqc@1.33: python 3.15,
+  # plotly 7.1 with kaleido 0.2.1, so PNG export of plots fails; TEST-124 step 61). The BioContainers
+  # images are frozen at build time with compatible plotly/kaleido, as on usegalaxy.eu and usegalaxy.fr.
+  'toolshed.g2.bx.psu.edu/repos/iuc/multiqc/multiqc/.*': {scheduling: {require: [singularity]}}
