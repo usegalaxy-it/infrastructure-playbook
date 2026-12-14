@@ -79,7 +79,6 @@ monitor_condor_split_util: true
 # Certbot
 certbot_virtualenv_package_name: python3-virtualenv
 certbot_virtualenv_command: "python3.13 -m venv"
-#certbot_dns_provider:
 certbot_auth_method: --webroot
 certbot_domains: "{{ server_names }}"
 certbot_post_renewal: |
@@ -276,11 +275,9 @@ galaxy_server_dir: "{{ galaxy_root }}/server"
 galaxy_config_dir: "{{ galaxy_root }}/config"
 galaxy_job_working_directory: "{{ galaxy_config['galaxy']['job_working_directory'] }}"
 galaxy_pulsar_app_conf: "{{ galaxy_config_dir }}/pulsar_app.yml"
-# ucsc_build_sites:
 
 galaxy_venv_dir: "{{ galaxy_root }}/venv"
 galaxy_virtualenv_command: /usr/bin/python3.13 -m venv
-#galaxy_virtualenv_python: "python3.13"
 galaxy_nonrepro_tools: "{{ galaxy_root }}/custom-tools"
 
 # Previously passed only on the Jenkins command line (--extra-vars)
@@ -317,7 +314,6 @@ galaxy_config_style: yaml
 galaxy_repo: "https://github.com/usegalaxy-it/galaxy.git" # moved to "it" just for pinning tensorflow to 2.20.0.
 galaxy_commit_id: "release_26.1_europe_tf"
 galaxy_force_checkout: true # discard any modified files
-#galaxy_admin_email_from: 'noreply@usegalaxy.eu'
 
 galaxy_singularity_images_cvmfs_path: "/cvmfs/singularity.galaxyproject.org/all/"
 
