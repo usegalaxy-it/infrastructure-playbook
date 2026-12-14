@@ -51,7 +51,8 @@ roles:
     version: 0.12.13
   - name: galaxyproject.cvmfs
     src: https://github.com/galaxyproject/ansible-cvmfs
-    version: 0.5.2
+    # main after 0.5.2: adds idc.galaxyproject.org, main.galaxyproject.org stratum0 moved to cvmfs0-psu1 (#81)
+    version: 9403c4772e5d4b91520d1a0fb9e16a86b5d78d68
   #- name: galaxyproject.proftpd
   #  version: 0.3.2
   #- name: usegalaxy_eu.ansible_nginx_upload_module
