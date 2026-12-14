@@ -168,6 +168,20 @@
         group: galaxy
         state: directory
         mode: '0755'
+    - name: Create the container cache directories used by the container resolvers
+      file:
+        path: "{{ galaxy_data_path }}/container_cache/singularity/{{ item }}"
+        owner: galaxy
+        group: galaxy
+        state: directory
+        mode: '0755'
+      loop:
+        - mulled
+        - explicit
+    - name: Remove the old container resolvers file (written with the wrong name, never read by Galaxy)
+      file:
+        path: "{{ galaxy_config_dir }}/container_resolvers_conf.xml"
+        state: absent
     - name: Create local tool directory and give right permissions
       file:
         path: /opt/galaxy/server/compliance.log
