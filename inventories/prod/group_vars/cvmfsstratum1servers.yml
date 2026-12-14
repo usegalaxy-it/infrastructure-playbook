@@ -37,7 +37,7 @@ cvmfs_keys: >-
        {'path': '/etc/cvmfs/keys/galaxyproject.org/test.galaxyproject.org.pub', 'key': _galaxyproject_org_key}
      ] }}
 
-# squid in front of Apache (80/8000 -> Apache on 8008), in-memory cache plus a
+# squid in front of Apache (80 -> Apache on 8008), in-memory cache plus a
 # small disk cache: the replicas themselves are on local disk.
 cvmfs_stratum1_squid_enabled: true
 cvmfs_stratum1_cache_dir:
@@ -45,7 +45,12 @@ cvmfs_stratum1_cache_dir:
   # MB. Do not use the whole disk: subtract about 20%.
   size: 20000
 
-cvmfs_manage_firewall: false
+# Open the public port in firewalld. The role's stratum1 squid template only
+# listens on 80 (and 3128), so 8000 (the alternative Stratum 1 port) is not
+# opened; see #81.
+cvmfs_manage_firewall: true
+cvmfs_http_ports:
+  - 80
 
 # Monitoring (hxr.monitor-cvmfs)
 cvmfs_check_servers:

@@ -133,8 +133,8 @@ curl -sI https://auth.elixirservices.it/ | head -1
 
 `cvmfs.yml` has two plays, one per inventory group (see #81):
    - `cvmfsstratum1servers` (`vm-stratum-01`, public name `cvmfs1.elixirservices.it`): CVMFS Stratum 1. Replicas
-     live in `/srv/cvmfs` on the 60 TB volume mounted on `/srv`. Squid listens on ports 80 and 8000 in front of Apache
-     (port 8008, localhost only). Variables: `inventories/prod/group_vars/cvmfsstratum1servers.yml`
+     live in `/srv/cvmfs` on the 60 TB volume mounted on `/srv`. Squid listens on port 80 in front of Apache
+     (port 8008, localhost only); the play opens port 80 in firewalld. Variables: `inventories/prod/group_vars/cvmfsstratum1servers.yml`
    - `cvmfslocalproxies` (`vm-squid-01`, `vm-squid-02`): squid forward proxies on port 3128 for the CVMFS clients of
      our two private networks. The cache is on the 1 TB volume mounted on `/var/spool/cvmfs`. Variables:
      `inventories/prod/group_vars/cvmfslocalproxies.yml`, template `templates/cvmfs/localproxy_squid.conf.j2`
