@@ -15,9 +15,6 @@ certbot_agree_tos: --agree-tos
 certbot_admin_email: usegalaxy-it@cnr.it
 certbot_auth_method: --standalone
 
-usegalaxy_eu_autofs_mounts:
- - vdb
-
 # galaxyproject.nginx
 nginx_selinux_allow_local_connections: true
 #nginx_servers:
@@ -33,70 +30,11 @@ chrony_keyfile: '/etc/chrony.keys'
 galaxy_uid: 999
 galaxy_gid: 999
 
-# WallE # REMOVE 
-walle_verbose: true
-walle_tool: interactive
-walle_user_name: "{{ galaxy_user.name }}"
-walle_user_group: "{{ galaxy_group.name }}"
-walle_virtualenv: "{{ galaxy_venv_dir }}"
-walle_bashrc: "{{ galaxy_user.home }}/.bashrc"
-walle_pgpass_file: "{{ galaxy_user.home }}/.pgpass"
-walle_malware_database_location: "/data/share/maintenance/walle"
-walle_database_file: checksums.yml
-
 # OS Hardening
 os_auditd_max_log_file_action: rotate
 os_auditd_space_left: 500
 os_auditd_space_left_action: suspend
 
-
-# Automated yum updates
-yum_cron:
-  base:
-    debuglevel: -2
-    mdpolicy: 'group:main'
-  commands:
-    apply_updates: true
-    download_updates: true
-    random_sleep: 360
-    update_cmd: default
-    update_messages: true
-  email:
-    email_from: root@localhost
-    email_host: localhost
-    email_to: root
-  emitters:
-    emit_via: stdio
-    output_width: 160
-    system_name: None
-  groups:
-    group_list: None
-    package_types:
-      - mandatory
-      - default
-yum_cron_hourly:
-  base:
-    debuglevel: -2
-    mdpolicy: 'group:main'
-  commands:
-    apply_updates: true
-    download_updates: true
-    random_sleep: 15
-    update_cmd: security
-    update_messages: false
-  email:
-    email_from: root@localhost
-    email_host: localhost
-    email_to: root
-  emitters:
-    emit_via: stdio
-    output_width: 160
-    system_name: None
-  groups:
-    group_list: None
-    package_types:
-      - mandatory
-      - default
 
 # Automated dnf updates
 # usegalaxy-eu.autoupdates role
