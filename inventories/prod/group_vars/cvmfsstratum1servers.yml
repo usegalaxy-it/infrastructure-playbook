@@ -1,0 +1,63 @@
+---
+# CVMFS Stratum 1 (cvmfs1.elixirservices.it), see #81.
+# Replicas live under /srv/cvmfs (60 TB volume mounted on /srv).
+cvmfs_role: stratum1
+
+# Replicas are selected explicitly, so that they can be added one at a time
+# (the initial snapshot of a large repository takes a long time). The
+# repository definitions and public keys come from the galaxyproject.cvmfs role
+# defaults, so stratum 0 hosts and keys follow upstream.
+galaxy_cvmfs_repos_enabled: false
+# Step 1: only the small config repository, to test the Stratum 1 setup.
+# Step 2: enable the large replicas one at a time and run the playbook in tmux
+# (the initial snapshot runs inside the play and takes many hours).
+usegalaxy_it_cvmfs_replicas:
+  - cvmfs-config.galaxyproject.org
+  # - data.galaxyproject.org
+  # - singularity.galaxyproject.org
+  # - idc.galaxyproject.org
+  # - main.galaxyproject.org
+  # - usegalaxy.galaxyproject.org
+  # - refgenomes-databio.galaxyproject.org
+  # - test.galaxyproject.org
+  # - sandbox.galaxyproject.org
+
+cvmfs_repositories: >-
+  {{ (galaxy_cvmfs_repositories + [galaxy_cvmfs_config_repo.repository | combine({'key_dir': '/etc/cvmfs/keys/galaxyproject.org'})])
+     | selectattr('repository', 'in', usegalaxy_it_cvmfs_replicas) | list }}
+
+# `cvmfs_server add-replica` reads <key_dir>/<repository>.pub. The role ships
+# per-repository keys only for data, idc and main (and cvmfs-config in
+# galaxy_cvmfs_config_repo); singularity and test are signed with the shared
+# galaxyproject.org key, so install it under their names too.
+_galaxyproject_org_key: "{{ (galaxy_cvmfs_keys | selectattr('path', 'search', '/galaxyproject.org.pub$') | first).key }}"
+cvmfs_keys: >-
+  {{ galaxy_cvmfs_keys + [galaxy_cvmfs_config_repo.key] + [
+       {'path': '/etc/cvmfs/keys/galaxyproject.org/singularity.galaxyproject.org.pub', 'key': _galaxyproject_org_key},
+       {'path': '/etc/cvmfs/keys/galaxyproject.org/test.galaxyproject.org.pub', 'key': _galaxyproject_org_key}
+     ] }}
+
+# squid in front of Apache (80 -> Apache on 8008), in-memory cache plus a
+# small disk cache: the replicas themselves are on local disk.
+cvmfs_stratum1_squid_enabled: true
+cvmfs_stratum1_cache_dir:
+  dir: /var/cache/squid
+  # MB. Do not use the whole disk: subtract about 20%.
+  size: 20000
+
+# Open the public port in firewalld. The role's stratum1 squid template only
+# listens on 80 (and 3128), so 8000 (the alternative Stratum 1 port) is not
+# opened; see #81.
+cvmfs_manage_firewall: true
+cvmfs_http_ports:
+  - 80
+
+# Monitoring (hxr.monitor-cvmfs)
+cvmfs_check_servers:
+  hosts:
+    - cvmfs1.elixirservices.it
+    - cvmfs0-psu0.galaxyproject.org
+    - cvmfs0-psu1.galaxyproject.org
+    - cvmfs1-psu0.galaxyproject.org
+    - cvmfs1-ufr0.galaxyproject.eu
+  repos: "{{ usegalaxy_it_cvmfs_replicas }}"

@@ -383,6 +383,8 @@ galaxy_config_files:
     dest: "{{ galaxy_config['galaxy']['migrated_tools_config'] }}"
   - src: "{{ galaxy_config_file_src_dir }}/config/tool_data_table_conf.xml"
     dest: "{{ galaxy_config_dir }}/tool_data_table_conf.xml"
+  - src: "{{ galaxy_config_file_src_dir }}/config/tool_data_table_conf_local.xml"
+    dest: "{{ galaxy_config_dir }}/tool_data_table_conf_local.xml"
   - src: "{{ galaxy_config_file_src_dir }}/config/tool_sheds_conf.xml"
     dest: "{{ galaxy_config['galaxy']['tool_sheds_config_file'] }}"
   - src: "{{ galaxy_config_file_src_dir }}/config/ucsc_build_sites.txt"
