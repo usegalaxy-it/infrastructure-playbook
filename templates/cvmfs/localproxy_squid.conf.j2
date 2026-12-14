@@ -1,0 +1,25 @@
+##
+## This file is managed by Ansible.  ALL CHANGES WILL BE OVERWRITTEN.
+##
+## Forward proxy for CVMFS clients, following the CernVM-FS documentation
+## ("Setting up a Local Squid Proxy").
+
+http_port 3128
+
+acl cvmfs_clients src {{ cvmfs_squid_allowed_networks | join(' ') }}
+acl stratum_ones dstdomain {{ cvmfs_squid_allowed_destinations | join(' ') }}
+http_access allow cvmfs_clients stratum_ones
+{% if cvmfs_squid_allowed_destination_ips | default([]) %}
+acl stratum_one_ips dst {{ cvmfs_squid_allowed_destination_ips | join(' ') }}
+http_access allow cvmfs_clients stratum_one_ips
+{% endif %}
+http_access deny all
+
+minimum_expiry_time 0
+maximum_object_size 1024 MB
+
+cache_mem {{ cvmfs_localproxy_cache_mem }} MB
+maximum_object_size_in_memory 128 KB
+cache_dir ufs {{ cvmfs_localproxy_cache_dir.dir }} {{ cvmfs_localproxy_cache_dir.size }} 16 256
+
+visible_hostname {{ inventory_hostname }}
