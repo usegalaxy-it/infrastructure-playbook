@@ -90,15 +90,5 @@ nginx_ssl_role: usegalaxy-eu.certbot
 nginx_conf_ssl_certificate: /etc/ssl/certs/fullchain.pem
 nginx_conf_ssl_certificate_key: /etc/ssl/user/privkey-nginx.pem
 
-firewall_public_services:
-  - http
-  - https
-  - influxdb # must be created in playbook
-firewall_internal_services:
-  - http
-  - https
-  - ssh
-  - influxdb
-
 # Block device for the InfluxDB data volume (mounted on /data)
 influxdb_data_device: /dev/disk/by-id/CHANGEME  # check with: ls -l /dev/disk/by-id/ on the prod VM

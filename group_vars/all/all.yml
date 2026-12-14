@@ -20,8 +20,6 @@ nginx_selinux_allow_local_connections: true
 #nginx_servers:
 #  - redirect-ssl
 
-# Allow root login on all machines - TBD
-ssh_allow_root_with_key: true
 # Chrony
 chrony_server: 'time.ruf.uni-freiburg.de iburst'
 chrony_acquisitionport: 0
