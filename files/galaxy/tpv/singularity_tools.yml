@@ -58,7 +58,9 @@ tools:
   # MultiQC: Conda envs drift to versions the release was not built for (__multiqc@1.33: python 3.15,
   # plotly 7.1 with kaleido 0.2.1, so PNG export of plots fails; TEST-124 step 61). The BioContainers
   # images are frozen at build time with compatible plotly/kaleido, as on usegalaxy.eu and usegalaxy.fr.
-  'toolshed.g2.bx.psu.edu/repos/iuc/multiqc/multiqc/.*': {scheduling: {require: [singularity]}}
+  # MultiQC >= 1.29 kills the Kaleido batch export after export_plots_timeout (30s in 1.33, for the whole
+  # batch); missing PNGs break workflows that pick plots by element id (TEST-124 step 61). Raise it.
+  'toolshed.g2.bx.psu.edu/repos/iuc/multiqc/multiqc/.*': {scheduling: {require: [singularity]}, env: {MULTIQC_EXPORT_PLOTS_TIMEOUT: 300}}
   # RepeatModeler: the conda env __repeatmodeler@2.0.5 ships share/RepeatMasker/Libraries without RepeatPeps.lib,
   # so RepeatClassifier stops and the consensus output is empty; RepeatMasker then fails on an empty input (TEST-026).
   'toolshed.g2.bx.psu.edu/repos/csbl/repeatmodeler/repeatmodeler/.*': {scheduling: {require: [singularity]}}
