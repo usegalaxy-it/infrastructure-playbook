@@ -209,6 +209,31 @@
           GALAXY_ROOT={{ galaxy_server_dir }}
           GXADMIN_PYTHON={{ galaxy_venv_dir }}/bin/python
           {{ gxadmin_bin_dir }}/gxadmin galaxy cleanup {{ galaxy_cleanup_days }}{{ ' --gdpr' if galaxy_cleanup_gdpr | bool else '' }}
+    # Filesystem maintenance with tmpwatch (fsm_* in group_vars): removes files not modified for
+    # N days, then the empty directories. Output in the journal: journalctl -t fsm-uploads / -t fsm-jwd
+    - name: fs-maintenance | tmpwatch
+      tags: fs_maintenance
+      ansible.builtin.package:
+        name: tmpwatch
+        state: present
+    - name: fs-maintenance | remove old tus uploads
+      tags: fs_maintenance
+      ansible.builtin.cron:
+        name: "fs-maintenance tus uploads"
+        user: "{{ galaxy_user.name }}"
+        minute: "15"
+        hour: "1"
+        job: "/usr/sbin/tmpwatch -v -a --mtime --dirmtime {{ fsm_tus_uploads_days }}d {{ tus_upload_store }} 2>&1 | logger -t fsm-uploads"
+        state: "{{ 'present' if fsm_tus_uploads_enable | bool else 'absent' }}"
+    - name: fs-maintenance | remove old files in job working directories
+      tags: fs_maintenance
+      ansible.builtin.cron:
+        name: "fs-maintenance job working dirs"
+        user: "{{ galaxy_user.name }}"
+        minute: "45"
+        hour: "1"
+        job: "/usr/sbin/tmpwatch -v -a --mtime --dirmtime {{ fsm_jwd_days }}d {{ galaxy_job_working_directory }} 2>&1 | logger -t fsm-jwd"
+        state: "{{ 'present' if fsm_jwd_enable | bool else 'absent' }}"
     ######## Fixes for usegalaxy.it ########
     - name: Set temporary cron for cleaning docker images
       ansible.builtin.cron:
