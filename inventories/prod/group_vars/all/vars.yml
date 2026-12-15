@@ -8,3 +8,10 @@ htcondor_network_interface: "enp6s18"
 htcondor_submit_network_interface: "enp6s20" 
 
 stats_secrets_file: secret_group_vars/stats-main.yml
+
+# Internal CA, on the machine running Ansible (see the dev vars.yml).
+# ca.crt/ca.key are written here from the vault (internal_ca.yml).
+internal_ca_dir: "{{ lookup('env', 'HOME') }}/usegalaxy-internal-ca/prod"
+internal_ca_cn: "usegalaxy-it prod internal CA"
+# The CA comes from the vault (group_vars/all/internal_ca.yml): never create a new one
+internal_ca_vault_required: true
