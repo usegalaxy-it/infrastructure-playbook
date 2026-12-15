@@ -84,7 +84,10 @@ firewall_internal_services:
   - influxdb
 
 # Block device for the InfluxDB data volume (mounted on /data)
-influxdb_data_device: /dev/disk/by-id/CHANGEME  # check with: ls -l /dev/disk/by-id/ on the prod VM
+# LVM volume prepared on the VM (sdb), already ext4 and mounted on /data:
+# same device and options as in its /etc/fstab, so the play leaves the line as it is
+influxdb_data_device: /dev/mapper/data_influxdb-data
+influxdb_data_mount_opts: defaults,nofail
 
 # Telegraf: only service state (status database), no performance metrics
 telegraf_plugins_default:

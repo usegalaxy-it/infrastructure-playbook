@@ -47,6 +47,7 @@
         path: /data
         src: "{{ influxdb_data_device }}"
         fstype: ext4
+        opts: "{{ influxdb_data_mount_opts | default('defaults') }}"
         state: mounted
       become: true
     - name: Configure SELinux
