@@ -151,10 +151,9 @@ nginx_conf_ssl_certificate_key: /etc/ssl/user/privkey-nginx.pem
 cvmfs_role: client
 galaxy_cvmfs_repos_enabled: config-repo
 
-galaxy_cvmfs_server_urls:
-  - domain: galaxyproject.org
-    urls:
-      - "http://cvmfs1-ufr0.galaxyproject.eu/cvmfs/@fqrn@"
+# Sort the Stratum 1 servers of the config repo by distance (written to /etc/cvmfs/default.local)
+cvmfs_params:
+  CVMFS_USE_GEOAPI: "yes"
 
 # SystemD
 galaxy_systemd_mode: "gunicorn"
@@ -395,7 +394,7 @@ galaxy_config_templates:
   - src: "{{ galaxy_config_template_src_dir }}/config/job_conf.yml.j2"
     dest: "{{ galaxy_config_dir }}/job_conf.yml"
   - src: "{{ galaxy_config_template_src_dir }}/config/container_resolvers_conf.yml.j2"
-    dest: "{{ galaxy_config_dir }}/container_resolvers_conf.xml"
+    dest: "{{ galaxy_config['galaxy']['container_resolvers_config_file'] }}"
   #- src: "{{ galaxy_config_template_src_dir }}/config/user_filters.py.j2" # NOTE: this is needed for subdomains. #REMOVED
   #  dest: "{{ galaxy_server_dir }}/lib/galaxy/tools/toolbox/filters/user_filters.py"
   #- src: "{{ galaxy_config_template_src_dir }}/config/nagios_tool_conf.xml" # NOTE: test tool #REMOVED
