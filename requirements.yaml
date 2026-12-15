@@ -1,39 +1,49 @@
 ---
 collections:
   - name: community.general
+    source: https://github.com/ansible-collections/community.general.git
     version: 8.2.0
-    source: https://galaxy.ansible.com
+    type: git
   - name: amazon.aws
+    source: https://github.com/ansible-collections/amazon.aws.git
     version: 1.5.0
-    source: https://galaxy.ansible.com
-    type: galaxy
+    type: git
   - name: community.docker
+    source: https://github.com/ansible-collections/community.docker.git
     version: 3.12.1
-    source: https://galaxy.ansible.com
-    type: galaxy
+    type: git
   - name: grafana.grafana
+    source: https://github.com/grafana/grafana-ansible-collection.git
     version: 6.2.0
+    type: git
   - name: ansible.posix
     source: https://github.com/ansible-collections/ansible.posix.git
     version: 1.5.4
     type: git
   - name: community.rabbitmq
+    source: https://github.com/ansible-collections/community.rabbitmq.git
     version: 1.1.0
-    source: https://galaxy.ansible.com
-    type: galaxy
+    type: git
   - name: devsec.hardening
+    source: https://github.com/dev-sec/ansible-collection-hardening.git
     version: 10.3.1
-    source: https://galaxy.ansible.com
-    type: galaxy
+    type: git
   - name: usegalaxy_eu.handy
+    source: https://github.com/usegalaxy-eu/ansible-collection-handy.git
     version: 3.3.0
-    source: https://galaxy.ansible.com
+    type: git
   - name: community.crypto
+    source: https://github.com/ansible-collections/community.crypto.git
     version: 2.26.5
+    type: git
   - name: community.postgresql
-    version: ">=2.0.0"
+    source: https://github.com/ansible-collections/community.postgresql.git
+    version: 5.1.5
+    type: git
   - name: ansible.windows
+    source: https://github.com/ansible-collections/ansible.windows.git
     version: 3.9.2
+    type: git
 
 roles:
   - name: dev-sec.ssh-hardening
@@ -49,10 +59,6 @@ roles:
     src: https://github.com/galaxyproject/ansible-cvmfs
     # main after 0.5.2: adds idc.galaxyproject.org, main.galaxyproject.org stratum0 moved to cvmfs0-psu1 (#81)
     version: 9403c4772e5d4b91520d1a0fb9e16a86b5d78d68
-  #- name: galaxyproject.proftpd
-  #  version: 0.3.2
-  #- name: usegalaxy_eu.ansible_nginx_upload_module
-  #  version: 1.0.0
   - name: galaxyproject.nginx
     src: https://github.com/galaxyproject/ansible-nginx
     version: 0.7.1
