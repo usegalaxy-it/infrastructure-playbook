@@ -750,7 +750,7 @@ tools:
     mem: 16
 
   toolshed.g2.bx.psu.edu/repos/iuc/data_manager_gtdbtk_database_installer/gtdbtk_database_installer/.*:
-    mem: 128
+    mem: 8  # download and extraction only, peak ~254 MB (job 15852)
 
   toolshed.g2.bx.psu.edu/repos/iuc/semibin/semibin/.*:
     mem: 16

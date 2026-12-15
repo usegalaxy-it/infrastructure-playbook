@@ -1,18 +1,26 @@
 ---
 # WARNING: Job destinations may override this configuration.
+# Resolvers are tried in order; the first one that returns a container wins.
 
-# use Docker if <container type="docker"> and use Singularity if <container type="singularity"
+# use Docker if <container type="docker"> and use Singularity if <container type="singularity">
 - type: explicit
 
-# it is so nice, they do it twice, with different dirs
+# containers declared in the tool wrapper (<container type="docker|singularity">), run with
+# Singularity: the image is pulled once into the cache and reused (instead of explicit_singularity,
+# which pulls docker:// at every job, see galaxyproject/galaxy#13327)
+- type: cached_explicit_singularity
+  cache_directory: {{ galaxy_data_path }}/container_cache/singularity/explicit/
+
+# mulled images (built from the tool requirements): CVMFS first, then the local cache
 - type: cached_mulled_singularity
   cache_directory: /cvmfs/singularity.galaxyproject.org/all/
   cache_directory_cacher_type: dir_mtime
 - type: cached_mulled_singularity
-  cache_directory: /data/share/container_cache/singularity/mulled/
+  cache_directory: {{ galaxy_data_path }}/container_cache/singularity/mulled/
   cache_directory_cacher_type: dir_mtime
 
-# this will create a container, the "auto_install: false" will ensure that the function returns a `path` to a sif file and NOT a docker://quay.io/ URL (as with auto_install: true)
+# not on CVMFS and not cached: pull the image into the local cache
+# (auto_install: true returns the path to the .sif file, not a docker://quay.io/ URL)
 - type: mulled_singularity
-  cache_directory: /data/share/container_cache/singularity/mulled/
+  cache_directory: {{ galaxy_data_path }}/container_cache/singularity/mulled/
   auto_install: true

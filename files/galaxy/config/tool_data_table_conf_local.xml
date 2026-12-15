@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<!--
+  Data tables written by data managers on usegalaxy.it.
+
+  This file is loaded first in tool_data_table_config_path. When a data manager
+  adds an entry and no loc file is tagged with its Tool Shed repository, Galaxy
+  writes to the first untagged loc file in load order. Declaring the table here
+  makes that the writable local loc file instead of the read-only CVMFS one
+  (see infrastructure-playbook#79).
+
+  Columns must match the other definitions of the same table (CVMFS, Tool Shed),
+  otherwise Galaxy fails at startup.
+-->
+<tables>
+    <!-- iuc/data_manager_gtdbtk_database_installer -->
+    <table name="gtdbtk_database_versioned" comment_char="#">
+        <columns>value, name, version, path</columns>
+        <file path="/opt/galaxy/tool-data/shed/gtdbtk_database_versioned.loc"/>
+    </table>
+    <table name="gtdbtk_database_metadata_versioned" comment_char="#">
+        <columns>value, name, version, path</columns>
+        <file path="/opt/galaxy/tool-data/shed/gtdbtk_database_metadata_versioned.loc"/>
+    </table>
+</tables>

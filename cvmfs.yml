@@ -1,32 +1,45 @@
 ---
-- hosts: cvmfsstratum1servers
+# CVMFS for usegalaxy.it, see #81.
+#   ansible-playbook -i inventories/prod cvmfs.yml --limit cvmfsstratum1servers
+#   ansible-playbook -i inventories/prod cvmfs.yml --limit cvmfslocalproxies
+#
+# The first run on the Stratum 1 performs the initial snapshot of every newly
+# added replica inside the play: for large repositories (data, singularity)
+# this takes many hours, so run it in tmux/screen.
+
+- name: CVMFS Stratum 1 (cvmfs1.elixirservices.it)
+  hosts: cvmfsstratum1servers
   become: true
-  vars:
-    hostname: cvmfs1-ufr0.internal.galaxyproject.eu
   vars_files:
-    - "secret_group_vars/all.yml"
+    - secret_group_vars/os.yml
   pre_tasks:
-    - file:
-        src: /data/dnb01
-        dest: /srv
-        owner: root
-        group: root
-        state: link
-        force: true
+    - name: Check that the replica volume is mounted on /srv
+      ansible.builtin.command: findmnt --mountpoint /srv
+      changed_when: false
   roles:
-    - hostname
-    - usegalaxy-eu.dynmotd
-    - geerlingguy.repo-epel
-    - hxr.admin-tools
-    - influxdata.chrony
-    - hxr.monitor-email
-    - linuxhq.yum_cron
-    - hxr.autofs
-    # BEGIN custom
     - galaxyproject.cvmfs
-    - hxr.monitor-squid
-    - hxr.monitor-cvmfs
-    # END custom
-    - dj-wasabi.telegraf
-    - dev-sec.os-hardening
-    - dev-sec.ssh-hardening
+  post_tasks:
+    # `cvmfs_server info` (cvmfs_publish) only loads keys when CVMFS_PUBLIC_KEY
+    # is a directory; with a single key file, as written by add-replica, it
+    # fails with "invalid whitelist signature" (cvmfs/cvmfs#4556).
+    # snapshot/check/gc accept both forms.
+    - name: Point replica public keys to the key directory
+      ansible.builtin.lineinfile:
+        path: /etc/cvmfs/repositories.d/{{ item.repository }}/replica.conf
+        regexp: ^CVMFS_PUBLIC_KEY=
+        line: CVMFS_PUBLIC_KEY={{ item.key_dir | default('/etc/cvmfs/keys') }}
+      loop: "{{ cvmfs_repositories }}"
+      loop_control:
+        label: "{{ item.repository }}"
+
+- name: CVMFS site squid proxies
+  hosts: cvmfslocalproxies
+  become: true
+  vars_files:
+    - secret_group_vars/os.yml
+  pre_tasks:
+    - name: Check that the squid cache volume is mounted
+      ansible.builtin.command: findmnt --mountpoint {{ cvmfs_localproxy_cache_dir.dir }}
+      changed_when: false
+  roles:
+    - galaxyproject.cvmfs

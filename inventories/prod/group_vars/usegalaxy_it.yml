@@ -165,10 +165,9 @@ nginx_conf_ssl_certificate_key: /etc/ssl/user/privkey-nginx.pem
 cvmfs_role: client
 galaxy_cvmfs_repos_enabled: config-repo
 
-galaxy_cvmfs_server_urls:
-  - domain: galaxyproject.org
-    urls:
-      - "http://cvmfs1-ufr0.galaxyproject.eu/cvmfs/@fqrn@"
+# Sort the Stratum 1 servers of the config repo by distance (written to /etc/cvmfs/default.local)
+cvmfs_params:
+  CVMFS_USE_GEOAPI: "yes"
 
 # SystemD
 galaxy_systemd_mode: "gunicorn"
@@ -243,6 +242,15 @@ gxadmin_influx_task_notifier_db: notifications
 gxadmin_commit: main
 gxadmin_dir: /opt/gxadmin
 gxadmin_bin_dir: /usr/bin
+# Days after which deleted histories/datasets/users are purged and anonymous
+# histories deleted (cron "Cleanup Old User Data" in usegalaxy_it_prod.yml)
+galaxy_cleanup_days: 90
+# Days the cleanup logs are kept in /var/log/gxadmin-cleanup
+galaxy_cleanup_log_days: 90
+# Purge deleted users with pgcleanup's purge_deleted_users_gdpr (gxadmin galaxy cleanup --gdpr):
+# their email and username are replaced by a hash (needs pgcrypto, installed by database.yml).
+# With false they stay in clear in galaxy_user; the admin UI only hides them.
+galaxy_cleanup_gdpr: true
 gxadmin_force: true
 galaxy_manage_cleanup: true
 
@@ -373,6 +381,8 @@ galaxy_config_files:
     dest: "{{ galaxy_config['galaxy']['migrated_tools_config'] }}"
   - src: "{{ galaxy_config_file_src_dir }}/config/tool_data_table_conf.xml"
     dest: "{{ galaxy_config_dir }}/tool_data_table_conf.xml"
+  - src: "{{ galaxy_config_file_src_dir }}/config/tool_data_table_conf_local.xml"
+    dest: "{{ galaxy_config_dir }}/tool_data_table_conf_local.xml"
   - src: "{{ galaxy_config_file_src_dir }}/config/tool_sheds_conf.xml"
     dest: "{{ galaxy_config['galaxy']['tool_sheds_config_file'] }}"
   - src: "{{ galaxy_config_file_src_dir }}/config/ucsc_build_sites.txt"
@@ -415,7 +425,7 @@ galaxy_config_templates:
   - src: "{{ galaxy_config_template_src_dir }}/config/job_conf.yml.j2"
     dest: "{{ galaxy_config_dir }}/job_conf.yml"
   - src: "{{ galaxy_config_template_src_dir }}/config/container_resolvers_conf.yml.j2"
-    dest: "{{ galaxy_config_dir }}/container_resolvers_conf.xml"
+    dest: "{{ galaxy_config['galaxy']['container_resolvers_config_file'] }}"
   #- src: "{{ galaxy_config_template_src_dir }}/config/user_filters.py.j2" # NOTE: this is needed for subdomains. #REMOVED
   #  dest: "{{ galaxy_server_dir }}/lib/galaxy/tools/toolbox/filters/user_filters.py"
   #- src: "{{ galaxy_config_template_src_dir }}/config/nagios_tool_conf.xml" # NOTE: test tool #REMOVED
@@ -451,8 +461,11 @@ tpv_condor_default_runner: htcondor
 tpv_condor_upload_runner: htcondor
 
 # TUS
+# Reject uploads of anonymous users in nginx, before tusd stores them (templates/nginx/galaxy-main.j2)
+galaxy_tus_require_login: true
 tus_upload_store: "{{ galaxy_share_path }}/tus"
 galaxy_tusd_port: 1080
+tusd_version: v2.10.4
 tusd_instances:
   - name: main
     user: "galaxy"
@@ -463,6 +476,21 @@ tusd_instances:
       - "-upload-dir={{ tus_upload_store }}"
       - "-hooks-http=https://{{ dns_name }}/api/upload/hooks"
       - "-hooks-http-forward-headers=X-Api-Key,Cookie"
+      - "-hooks-enabled-events=pre-create"
+
+# Filesystem maintenance: tmpwatch removes files not modified for a number of days, from the cron
+# tasks in the playbook (tag fs_maintenance). Not with usegalaxy_eu.fs_maintenance: in 0.1.0 its
+# "Deploy maintenance scripts" fails with ansible-core >= 2.19 (when: "... and item.paths" is a list,
+# not a boolean) and it runs the scripts only through HTCondor.
+# tus uploads left behind: anonymous or failed uploads, pasted text, files Galaxy converted
+# (text with line ending conversion, .gz to decompress), whose original is never removed
+fsm_tus_uploads_enable: true
+fsm_tus_uploads_days: 7
+# Job working dirs are kept for now (cleanup_job: never in gxconfig.yml). If Galaxy is set to
+# remove them itself (cleanup_job: onsuccess), this removes the ones of failed jobs, plus jwd/tmp
+# and jwd/short_term_web_storage, which are inside it.
+fsm_jwd_enable: false
+fsm_jwd_days: 31
 
 # Galaxy session cleanup (pdg.galaxy_session_cleanup, copied from usegalaxy.be into roles_dev,
 # TODO-049): every night deletes sessions unused for N days (anonymous and logged-in; a user's newest
