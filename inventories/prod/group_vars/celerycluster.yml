@@ -59,7 +59,6 @@ redis_connection_string: "redis://:{{ redis_requirepass }}@{{ rabbitmq_url }}:63
 cvmfs_role: client
 galaxy_cvmfs_repos_enabled: config-repo
 
-galaxy_cvmfs_server_urls:
-  - domain: galaxyproject.org
-    urls:
-      - "http://cvmfs1-ufr0.galaxyproject.eu/cvmfs/@fqrn@"
+# Sort the Stratum 1 servers of the config repo by distance (written to /etc/cvmfs/default.local)
+cvmfs_params:
+  CVMFS_USE_GEOAPI: "yes"

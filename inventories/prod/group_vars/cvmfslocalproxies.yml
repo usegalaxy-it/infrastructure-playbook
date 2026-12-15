@@ -1,0 +1,35 @@
+---
+# Site squid proxies for the CVMFS clients of usegalaxy.it, see #81.
+# Clients set CVMFS_HTTP_PROXY to both proxies; the proxies fetch from our
+# Stratum 1 and, as fallback, from the public galaxyproject.org Stratum 1s.
+cvmfs_role: localproxy
+
+# The role's localproxy template is a reverse proxy ("accel") open to all;
+# use a forward proxy restricted to our networks and to Stratum 1 servers.
+cvmfs_squid_conf_src: "{{ playbook_dir }}/templates/cvmfs/localproxy_squid.conf.j2"
+
+# Private networks allowed to use the proxies (usegalaxy, HTCondor)
+cvmfs_squid_allowed_networks:
+  - 10.10.9.0/24
+  - 10.10.10.0/24
+cvmfs_squid_allowed_destinations:
+  - cvmfs1.elixirservices.it
+  - .galaxyproject.org
+  - .galaxyproject.eu
+  - .gvl.org.au
+# Our Stratum 1 on the internal networks, for clients whose CVMFS_SERVER_URL
+# uses its internal address (traffic stays on the private networks)
+cvmfs_squid_allowed_destination_ips:
+  - 10.10.9.19
+  - 10.10.10.19
+
+# ~1 TB CEPH volume mounted on /var/spool/cvmfs (the name is historical: no
+# cvmfs_server runs here). The role's chown / SELinux squid_cache_t / squid -z
+# tasks only look at cvmfs_stratum1_cache_dir, so set both.
+cvmfs_localproxy_cache_dir: &cvmfs_squid_cache
+  dir: /var/spool/cvmfs
+  size: 900000  # MB, ~90% of the volume
+cvmfs_stratum1_cache_dir: *cvmfs_squid_cache
+cvmfs_localproxy_cache_mem: 4096  # MB, VMs have 32 GB
+
+cvmfs_manage_firewall: false
