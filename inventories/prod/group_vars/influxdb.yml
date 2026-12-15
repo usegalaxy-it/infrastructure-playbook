@@ -45,14 +45,19 @@ influxdb_container_standalone_setup_details:
 # https://docs.influxdata.com/influxdb/v1.8/administration/config/
 
 # create user task
+# Same UID/GID as the InfluxDB 1.13 container (influxdb_container_uid). On the prod VM
+# 999 belongs to unbound: with 999, os_setup would remap unbound to another UID.
 handy_groups:
   - group_name: influxdb
-    group_gid: 999
+    group_gid: "{{ influxdb_container_uid }}"
 
 handy_users:
   - user_name: influxdb
-    user_uid: 999
+    user_uid: "{{ influxdb_container_uid }}"
     user_group: influxdb
+
+# Keep the VM name given by the CNR (os_setup would set the usegalaxy.eu-style name)
+influxdb_vm_hostname: vm-usegalaxy-influxdb.usegalaxy.lan
 
 # NGINX
 nginx_enable_default_server: false

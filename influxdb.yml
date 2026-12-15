@@ -95,7 +95,7 @@
     #   become: true
     - role: usegalaxy_eu.handy.os_setup
       vars:
-        hostname: "usegalaxy-it-influxdb"
+        hostname: "{{ influxdb_vm_hostname | default('usegalaxy-it-influxdb') }}"
         enable_hostname: true
         enable_powertools: true        # geerlingguy.repo-epel role doesn't enable PowerTools repository
         enable_remap_user: true
