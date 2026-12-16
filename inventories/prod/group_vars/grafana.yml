@@ -221,8 +221,10 @@ grafana_orgs_internal_alerting:
       group_by: [grafana_folder, alertname]
 
 # ---------- prod only ----------
-grafana_public_name: "stats.usegalaxy.it"   # TODO: final name
+grafana_public_name: "stats.usegalaxy.it"
 grafana_root_url: "https://{{ grafana_public_name }}/"
+# Keep the VM name given by the CNR (os_setup would set inventory_hostname)
+grafana_vm_hostname: vm-usegalaxy-grafana.usegalaxy.lan
 grafana_anonymous_enabled: true
 
 # Behind the reverse proxy (10.10.9.26, public IP and certificate), which reaches Grafana on 3443.

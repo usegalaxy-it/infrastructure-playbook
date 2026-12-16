@@ -2,13 +2,15 @@
 # Grafana on a dedicated VM (AlmaLinux/Rocky 9), with a local PostgreSQL
 # and nginx in front. Same playbook for dev and prod: only the inventory changes.
 #
-#   dev:  nginx_ssl_role: internal_tls        (reached through the control node proxy)
-#   prod: nginx_ssl_role: usegalaxy-eu.certbot (public name)
+#   dev:  reached through the control node proxy (port 3443)
+#   prod: reached through the reverse proxy (stats.usegalaxy.it, port 3443)
+#   both: nginx_ssl_role: internal_tls (certificate signed by the internal CA)
 #
 # Secrets in {{ stats_secrets_file }}:
 #   influxdb.{url,grafana.username,grafana.password}
 #   grafana_secrets.{admin_user,admin_password,secret_key,db_password}
 #   grafana_secrets.{telegram_bot_token,telegram_chat_id}   (alerting; a different chat in dev and prod)
+#   grafana_secrets.github_admins                           (prod: GitHub logins that are Admin)
 #
 # Telegraf on this VM is installed by telegraf.yml.
 
@@ -16,7 +18,8 @@
   hosts: grafana
   become: true
   vars:
-    hostname: "{{ inventory_hostname }}"
+    # prod keeps the VM name given by the CNR (grafana_vm_hostname)
+    hostname: "{{ grafana_vm_hostname | default(inventory_hostname) }}"
   vars_files:
     - "secret_group_vars/all.yml"
     - "{{ stats_secrets_file }}"
@@ -43,6 +46,7 @@
           - acl                  # become_user postgres
           - python3-psycopg2     # community.postgresql modules
           - initscripts-service  # 'service' command (auditd handler)
+          - python3-cryptography # community.crypto modules (internal_tls)
         state: present
 
     - name: SELinux | let nginx proxy to Grafana on 127.0.0.1:3000
@@ -51,6 +55,15 @@
         state: true
         persistent: true
       when: ansible_facts.selinux.status | default('disabled') == 'enabled'
+
+    - name: Firewalld | open the nginx port to the reverse proxy
+      ansible.posix.firewalld:
+        port: "{{ grafana_nginx_port }}/tcp"
+        zone: public
+        permanent: true
+        immediate: true
+        state: enabled
+      when: env == 'prod'  # firewalld is not running in dev
 
   roles:
     - geerlingguy.repo-epel
@@ -68,7 +81,7 @@
     - role: galaxyproject.postgresql_objects
       become_user: postgres
 
-    ## Reverse proxy + certificate (internal_tls in dev, certbot in prod)
+    ## nginx in front of Grafana + certificate from the internal CA
     - galaxyproject.nginx
 
     ## Grafana
