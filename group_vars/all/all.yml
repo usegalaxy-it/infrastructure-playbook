@@ -108,6 +108,11 @@ au_random_sleep: 360
 sysctl_config:
   net.ipv6.conf.all.disable_ipv6: 0
 
+# devsec os_hardening: no password ageing (default 60 days). SSH uses keys only and the
+# password is used just for sudo: an expired password would stop sudo and the deploys.
+os_auth_pw_max_age: 99999
+os_auth_pw_min_age: 0
+
 # SSH
 
 # ALL hosts should have signed SSH keys.
