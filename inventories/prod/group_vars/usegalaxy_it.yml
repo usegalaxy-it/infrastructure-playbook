@@ -311,7 +311,9 @@ galaxy_nonrepro_commit: master
 
 # Previously passed only on the Jenkins command line (--extra-vars)
 os_env_umask: "022"            # devsec os_hardening: keep the Galaxy venv readable
-__galaxy_dir_perms: "0755"     # galaxyproject.galaxy: directory permissions
+# Galaxy directory permissions (/opt/galaxy, server, venv, config, mutable-*) are 0750, group galaxy:
+# galaxyproject.galaxy sets __galaxy_dir_perms with set_fact (tasks/user-facts.yml), so it cannot be
+# overridden here (only with --extra-vars). nginx runs as galaxy, so it can still read /opt/galaxy/server.
 
 # Custom override
 # Our galaxy_tool_dependency_dir is on NFS, and permissions are set in such a
