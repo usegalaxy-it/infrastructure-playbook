@@ -79,7 +79,7 @@
           "unit": "bytes",
           "min": 0,
           "color": {
-            "mode": "continuous-BlYlRd"
+            "mode": "palette-classic"
           }
         },
         "overrides": []
