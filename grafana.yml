@@ -3,7 +3,7 @@
 # and nginx in front. Same playbook for dev and prod: only the inventory changes.
 #
 #   dev:  reached through the control node proxy (port 3443)
-#   prod: reached through the reverse proxy (stats.usegalaxy.it, port 3443)
+#   prod: reached through the reverse proxy (stats.usegalaxy.it), port 443 of the VM
 #   both: nginx_ssl_role: internal_tls (certificate signed by the internal CA)
 #
 # Secrets in {{ stats_secrets_file }}:
@@ -58,7 +58,7 @@
 
     - name: Firewalld | open the nginx port to the reverse proxy
       ansible.posix.firewalld:
-        port: "{{ grafana_nginx_port }}/tcp"
+        port: "{{ grafana_nginx_port | default(443) }}/tcp"
         zone: public
         permanent: true
         immediate: true

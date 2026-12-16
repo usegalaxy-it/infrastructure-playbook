@@ -104,7 +104,7 @@ and Grafana datasource configuration.
 | InfluxDB network | private network | one VM on both private networks: 10.10.9.24 and 10.10.10.26 (HTCondor VMs, `telegraf_influxdb_host`) |
 | InfluxDB certificate | `internal_tls` | `internal_tls` |
 | Grafana certificate | `internal_tls` | `internal_tls`; the public certificate is on the reverse proxy |
-| Grafana access | control node proxy, port 3443 | reverse proxy 10.10.9.26 (public IP) → Grafana VM 10.10.9.23, port 3443 (`grafana_nginx_port`) |
+| Grafana access | control node proxy, port 3443 | reverse proxy 10.10.9.26 (public IP) → Grafana VM 10.10.9.23, port 443 |
 | Anonymous (read-only) access | on | on |
 | GitHub login roles | every member of the org is Admin | `github_admins` are Admin, the others Editor |
 | Service checks only in this environment | none | Keycloak (to be added) |
@@ -453,7 +453,7 @@ the same between dev and prod.
 ## Pre-prod checklist
 
 - [x] InfluxDB VM (10.10.9.24 and 10.10.10.26), data storage on `/data`
-- [x] Grafana VM (10.10.9.23), reached on 3443 from the reverse proxy (10.10.9.26)
+- [x] Grafana VM (10.10.9.23), reached on 443 from the reverse proxy (10.10.9.26)
 - [ ] Reverse proxy: public name, certificate, proxy to Grafana trusting the internal CA (or not verifying it)
 - [ ] `[influxdb]` and `[grafana]` groups in `inventories/prod/inventory`, and in the `telegraf` group
 - [ ] `internal_ca_dir`, `internal_ca_cn`, `internal_ca_vault_required`, `stats_secrets_file` in `inventories/prod/group_vars/all/vars.yml`

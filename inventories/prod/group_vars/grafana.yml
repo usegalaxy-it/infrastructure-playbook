@@ -233,9 +233,9 @@ grafana_root_url: "https://{{ grafana_public_name }}/"
 grafana_vm_hostname: vm-usegalaxy-grafana.usegalaxy.lan
 grafana_anonymous_enabled: true
 
-# Behind the reverse proxy (10.10.9.26, public IP and certificate), which reaches Grafana on 3443.
+# Behind the reverse proxy (10.10.9.26, public IP and certificate), which reaches Grafana on 443
+# (template default; 3443 is only the port of the control node proxy in dev).
 # Certificate signed by the internal CA: the proxy must trust it (or not verify it).
-grafana_nginx_port: 3443
 nginx_ssl_role: internal_tls
 internal_tls_sans:
   - "DNS:{{ inventory_hostname }}"
