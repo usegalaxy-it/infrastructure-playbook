@@ -78,6 +78,18 @@
         owner: root
         group: root
       notify: copied_service
+    # Reload now, so firewalld knows the influxdb service before it is opened
+    - name: Flush handlers
+      ansible.builtin.meta: flush_handlers
+    - name: Open the internal services in firewalld
+      ansible.posix.firewalld:
+        service: "{{ item }}"
+        zone: public
+        permanent: true
+        immediate: true
+        state: enabled
+      loop: "{{ firewall_internal_services }}"
+      when: env == 'prod'  # firewalld is not running in dev
 
   handlers:
     - name: Reload Firewalld
