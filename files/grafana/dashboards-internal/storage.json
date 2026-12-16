@@ -817,7 +817,7 @@
       "id": 14,
       "type": "bargauge",
       "title": "Used, by VM and mount point",
-      "description": "Last value for each local file system (not the NFS share, /cvmfs, /boot or the virtual ones).",
+      "description": "Last value for each local file system (not the NFS share, /cvmfs, /boot or the virtual ones such as /sys). Only hosts that reported in the last 15 minutes, whatever the time range of the dashboard.",
       "datasource": {
         "type": "influxdb",
         "uid": "P9B81C0353945995B"
@@ -836,7 +836,7 @@
             "uid": "P9B81C0353945995B"
           },
           "rawQuery": true,
-          "query": "SELECT last(\"used_percent\") FROM \"disk\" WHERE \"path\" !~ /^\\/(run|dev|boot|cvmfs)/ AND \"fstype\" !~ /^nfs/ AND $timeFilter GROUP BY \"host\", \"path\"",
+          "query": "SELECT last(\"used_percent\") FROM \"disk\" WHERE \"path\" !~ /^\\/(run|dev|boot|cvmfs|sys)/ AND \"fstype\" !~ /^nfs/ AND time > now() - 15m GROUP BY \"host\", \"path\"",
           "resultFormat": "time_series",
           "alias": "$tag_host $tag_path"
         }
