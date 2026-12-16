@@ -1,7 +1,7 @@
 {
   "uid": "usegalaxy-it-storage",
   "title": "Storage",
-  "description": "Shared storage (/data/share), tus uploads and local disks of the VMs (internal org only).",
+  "description": "Galaxy data on the shared storage by component, the NFS share as seen by df, tus uploads and local disks of the VMs (internal org only).",
   "tags": [
     "storage",
     "internal"
@@ -23,13 +23,150 @@
   },
   "panels": [
     {
-      "id": 1,
+      "id": 15,
       "type": "row",
-      "title": "/data/share (shared storage: datasets, tus, job working dirs)",
+      "title": "Galaxy data on the share, by component",
       "collapsed": false,
       "gridPos": {
         "x": 0,
         "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 16,
+      "type": "bargauge",
+      "title": "Size by component",
+      "description": "Datasets per object store from the Galaxy database (sum of the dataset sizes, not purged; hourly, kept one year). tus from filecount (hourly). Job working dirs and the other directories of the share are not measured yet.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P9B81C0353945995B"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P9B81C0353945995B"
+          },
+          "rawQuery": true,
+          "query": "SELECT last(\"count\") FROM \"longterm\".\"disk-usage\" WHERE $timeFilter GROUP BY \"object_store_id\"",
+          "resultFormat": "time_series",
+          "alias": "datasets $tag_object_store_id"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P9B81C0353945995B"
+          },
+          "rawQuery": true,
+          "query": "SELECT last(\"size_bytes\") FROM \"filecount\" WHERE \"files\" = 'all' AND $timeFilter",
+          "resultFormat": "time_series",
+          "alias": "tus"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0,
+          "color": {
+            "mode": "continuous-BlYlRd"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "left"
+      }
+    },
+    {
+      "id": 17,
+      "type": "timeseries",
+      "title": "Datasets per object store over time (one point a day, last 90 days)",
+      "description": "Datasets per object store from the Galaxy database (sum of the dataset sizes, not purged; hourly, kept one year). tus from filecount (hourly). Job working dirs and the other directories of the share are not measured yet.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P9B81C0353945995B"
+      },
+      "timeFrom": "90d",
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P9B81C0353945995B"
+          },
+          "rawQuery": true,
+          "query": "SELECT last(\"count\") FROM \"longterm\".\"disk-usage\" WHERE $timeFilter GROUP BY time(1d), \"object_store_id\" fill(null)",
+          "resultFormat": "time_series",
+          "alias": "datasets $tag_object_store_id"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 40,
+            "showPoints": "auto",
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "spanNulls": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 1,
+      "type": "row",
+      "title": "NFS share as seen by df (in prod: the whole storage cluster, shared with other services)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 17,
         "w": 24,
         "h": 1
       },
@@ -46,7 +183,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 1,
+        "y": 18,
         "w": 6,
         "h": 4
       },
@@ -115,7 +252,7 @@
       },
       "gridPos": {
         "x": 6,
-        "y": 1,
+        "y": 18,
         "w": 6,
         "h": 4
       },
@@ -175,7 +312,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 1,
+        "y": 18,
         "w": 6,
         "h": 4
       },
@@ -235,7 +372,7 @@
       },
       "gridPos": {
         "x": 18,
-        "y": 1,
+        "y": 18,
         "w": 6,
         "h": 4
       },
@@ -295,7 +432,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 5,
+        "y": 22,
         "w": 24,
         "h": 8
       },
@@ -352,7 +489,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 13,
+        "y": 30,
         "w": 24,
         "h": 1
       },
@@ -369,7 +506,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 14,
+        "y": 31,
         "w": 6,
         "h": 4
       },
@@ -429,7 +566,7 @@
       },
       "gridPos": {
         "x": 6,
-        "y": 14,
+        "y": 31,
         "w": 6,
         "h": 4
       },
@@ -489,7 +626,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 14,
+        "y": 31,
         "w": 6,
         "h": 4
       },
@@ -553,7 +690,7 @@
       },
       "gridPos": {
         "x": 18,
-        "y": 14,
+        "y": 31,
         "w": 6,
         "h": 4
       },
@@ -613,7 +750,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 18,
+        "y": 35,
         "w": 24,
         "h": 8
       },
@@ -670,7 +807,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 26,
+        "y": 43,
         "w": 24,
         "h": 1
       },
@@ -687,7 +824,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 27,
+        "y": 44,
         "w": 24,
         "h": 10
       },

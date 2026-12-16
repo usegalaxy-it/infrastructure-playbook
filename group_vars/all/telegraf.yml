@@ -37,6 +37,7 @@ _telegraf_longterm_measurements:
   - cluster.alloc            # HTCondor CPU/memory allocated per group
   - cluster.queue            # HTCondor jobs per state
   - htcondor_node            # per node: CPUs, memory, jobs
+  - disk-usage               # datasets per object store (gxadmin iserver disk-usage)
 
 telegraf_agent_output:
   - type: influxdb

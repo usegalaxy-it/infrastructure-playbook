@@ -495,7 +495,7 @@ telegraf_plugins_extra:
     plugin: "filecount"
     config:
       - directories = ["{{ tus_upload_store }}"]
-      - interval = "5m"
+      - interval = "1h"
     tags:
       - files = "all"
   tus_files_overdue:
@@ -503,7 +503,7 @@ telegraf_plugins_extra:
     config:
       - directories = ["{{ tus_upload_store }}"]
       - mtime = "192h"
-      - interval = "5m"
+      - interval = "1h"
     tags:
       - files = "overdue"
   listen_galaxy_routes:
@@ -522,6 +522,16 @@ telegraf_plugins_extra:
       - data_format = "influx"
       - interval = "1m"
       - timeout = "50s"
+  # Storage dashboard: datasets per object store, from the database (sum of the dataset
+  # sizes, not purged). Measurement "disk-usage", tag object_store_id.
+  gxadmin_disk_usage:
+    plugin: "exec"
+    config:
+      - commands = [["/usr/bin/gxadmin", "iserver", "disk-usage"]]
+      - environment = {{ telegraf_gxadmin_env | to_json }}
+      - data_format = "influx"
+      - interval = "1h"
+      - timeout = "10m"
   gxadmin_uploads:
     plugin: "exec"
     config:
