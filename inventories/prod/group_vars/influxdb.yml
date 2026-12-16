@@ -93,6 +93,7 @@ firewall_internal_services:
 # same device and options as in its /etc/fstab, so the play leaves the line as it is
 influxdb_data_device: /dev/mapper/data_influxdb-data
 influxdb_data_mount_opts: defaults,nofail
+influxdb_data_mount_passno: 2
 
 # Telegraf: only service state (status database), no performance metrics
 telegraf_plugins_default:
