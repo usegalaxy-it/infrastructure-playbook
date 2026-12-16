@@ -10,8 +10,14 @@ postgresql_objects_users:
 postgresql_objects_databases:
   - name: grafana
     owner: grafana
-# Listens on localhost only (role default): Grafana connects to 127.0.0.1
-# and the role already adds the local pg_hba entries.
+# Small local database: without this, the VM inherits postgresql_conf of the Galaxy
+# database (group_vars/all/database.yml: shared_buffers 36GB in prod, listen on '*').
+# Listens on localhost only: Grafana connects to 127.0.0.1 and the role already
+# adds the local pg_hba entries.
+postgresql_conf:
+  - listen_addresses: "'localhost'"
+  - max_connections: 100
+  - shared_buffers: '256MB'
 postgresql_pg_hba_conf: []
 
 # ---------- nginx ----------
