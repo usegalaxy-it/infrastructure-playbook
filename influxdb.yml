@@ -31,7 +31,7 @@
     - name: Install Dependencies
       become: true
       ansible.builtin.package:
-        name: ['python3-virtualenv', 'python3-docker', 'perl', 'firewalld', 'initscripts-service']
+        name: ['python3-virtualenv', 'python3-docker', 'perl', 'firewalld', 'initscripts-service', 'python3-cryptography']
     - name: Create data dir
       ansible.builtin.file:
         state: directory
