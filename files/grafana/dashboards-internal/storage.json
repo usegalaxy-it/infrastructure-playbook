@@ -39,7 +39,7 @@
       "id": 2,
       "type": "stat",
       "title": "Used",
-      "description": "Share of /data/share in use. Every VM that mounts it reports the same values.",
+      "description": "Share in use (NFS mount: /data/share in dev, /data in prod). Every VM that mounts it reports the same values.",
       "datasource": {
         "type": "influxdb",
         "uid": "P9B81C0353945995B"
@@ -58,7 +58,7 @@
             "uid": "P9B81C0353945995B"
           },
           "rawQuery": true,
-          "query": "SELECT last(\"used_percent\") FROM \"disk\" WHERE \"path\" = '/data/share' AND $timeFilter",
+          "query": "SELECT last(\"used_percent\") FROM \"disk\" WHERE \"path\" =~ /^\\/data(\\/share)?$/ AND \"fstype\" =~ /^nfs/ AND $timeFilter",
           "resultFormat": "time_series"
         }
       ],
@@ -127,7 +127,7 @@
             "uid": "P9B81C0353945995B"
           },
           "rawQuery": true,
-          "query": "SELECT last(\"used\") FROM \"disk\" WHERE \"path\" = '/data/share' AND $timeFilter",
+          "query": "SELECT last(\"used\") FROM \"disk\" WHERE \"path\" =~ /^\\/data(\\/share)?$/ AND \"fstype\" =~ /^nfs/ AND $timeFilter",
           "resultFormat": "time_series"
         }
       ],
@@ -187,7 +187,7 @@
             "uid": "P9B81C0353945995B"
           },
           "rawQuery": true,
-          "query": "SELECT last(\"free\") FROM \"disk\" WHERE \"path\" = '/data/share' AND $timeFilter",
+          "query": "SELECT last(\"free\") FROM \"disk\" WHERE \"path\" =~ /^\\/data(\\/share)?$/ AND \"fstype\" =~ /^nfs/ AND $timeFilter",
           "resultFormat": "time_series"
         }
       ],
@@ -247,7 +247,7 @@
             "uid": "P9B81C0353945995B"
           },
           "rawQuery": true,
-          "query": "SELECT last(\"total\") FROM \"disk\" WHERE \"path\" = '/data/share' AND $timeFilter",
+          "query": "SELECT last(\"total\") FROM \"disk\" WHERE \"path\" =~ /^\\/data(\\/share)?$/ AND \"fstype\" =~ /^nfs/ AND $timeFilter",
           "resultFormat": "time_series"
         }
       ],
@@ -307,7 +307,7 @@
             "uid": "P9B81C0353945995B"
           },
           "rawQuery": true,
-          "query": "SELECT mean(\"used\") FROM \"disk\" WHERE \"path\" = '/data/share' AND $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT mean(\"used\") FROM \"disk\" WHERE \"path\" =~ /^\\/data(\\/share)?$/ AND \"fstype\" =~ /^nfs/ AND $timeFilter GROUP BY time($__interval) fill(null)",
           "resultFormat": "time_series",
           "alias": "Used"
         },
@@ -318,7 +318,7 @@
             "uid": "P9B81C0353945995B"
           },
           "rawQuery": true,
-          "query": "SELECT mean(\"free\") FROM \"disk\" WHERE \"path\" = '/data/share' AND $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT mean(\"free\") FROM \"disk\" WHERE \"path\" =~ /^\\/data(\\/share)?$/ AND \"fstype\" =~ /^nfs/ AND $timeFilter GROUP BY time($__interval) fill(null)",
           "resultFormat": "time_series",
           "alias": "Free"
         }
@@ -680,7 +680,7 @@
       "id": 14,
       "type": "bargauge",
       "title": "Used, by VM and mount point",
-      "description": "Last value for each local file system (not /data/share, /cvmfs, /boot or the virtual ones).",
+      "description": "Last value for each local file system (not the NFS share, /cvmfs, /boot or the virtual ones).",
       "datasource": {
         "type": "influxdb",
         "uid": "P9B81C0353945995B"
@@ -699,7 +699,7 @@
             "uid": "P9B81C0353945995B"
           },
           "rawQuery": true,
-          "query": "SELECT last(\"used_percent\") FROM \"disk\" WHERE \"path\" !~ /^\\/(run|dev|boot|cvmfs)/ AND \"path\" != '/data/share' AND $timeFilter GROUP BY \"host\", \"path\"",
+          "query": "SELECT last(\"used_percent\") FROM \"disk\" WHERE \"path\" !~ /^\\/(run|dev|boot|cvmfs)/ AND \"fstype\" !~ /^nfs/ AND $timeFilter GROUP BY \"host\", \"path\"",
           "resultFormat": "time_series",
           "alias": "$tag_host $tag_path"
         }

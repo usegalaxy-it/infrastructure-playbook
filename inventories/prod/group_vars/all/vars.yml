@@ -1,5 +1,7 @@
 env: prod
 galaxy_public_hostname: usegalaxy.it
+# Telegraf host tag: the inventory name, not the FQDN of the VM (some exec nodes have a wrong one in /etc/hosts)
+telegraf_agent_hostname: "{{ inventory_hostname }}"
 db_secrets_file: secret_group_vars/db-main.yml
 rabbit_secrets_file: secret_group_vars/rabbitmq.yml
 
