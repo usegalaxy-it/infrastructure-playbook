@@ -74,3 +74,13 @@
       become: true
       become_user: postgres
       tags: db_users
+
+    # Only the columns needed to count registered users: no email, name or password hash
+    - name: Grant SELECT on galaxy_user (id, deleted) to the Telegraf read-only user
+      community.postgresql.postgresql_query:
+        login_db: "galaxy"
+        query: "GRANT SELECT (id, deleted) ON galaxy_user TO {{ telegraf_db_user }}"
+      changed_when: false
+      become: true
+      become_user: postgres
+      tags: db_users

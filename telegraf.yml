@@ -32,6 +32,23 @@
       no_log: true
       when: inventory_hostname in groups['usegalaxy_it']
 
+    - name: Script for the active users dashboard (distinct IPs in the nginx log)
+      ansible.builtin.copy:
+        src: files/telegraf/galaxy-active-ips
+        dest: /usr/local/bin/galaxy-active-ips
+        mode: "0755"
+      when: inventory_hostname in groups['usegalaxy_it']
+
+    # The nginx log is readable only by root: telegraf runs the script with sudo,
+    # this one command only (it takes no arguments)
+    - name: Let telegraf run galaxy-active-ips as root
+      community.general.sudoers:
+        name: telegraf-galaxy-active-ips
+        user: telegraf
+        commands: /usr/local/bin/galaxy-active-ips
+        nopassword: true
+      when: inventory_hostname in groups['usegalaxy_it']
+
     - name: Restart telegraf if the trusted CAs changed
       ansible.builtin.systemd:
         name: telegraf

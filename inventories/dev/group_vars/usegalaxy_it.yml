@@ -553,6 +553,31 @@ telegraf_galaxy_inputs:
         - timestamp = "day"
         - withdbname = false
         - sqlquery = "SELECT COALESCE(state, 'unknown') AS state, COALESCE(substring(tool_id from '/repos/[^/]+/[^/]+/([^/]+)/'), tool_id) AS tool, COALESCE(destination_id, 'none') AS destination_id, count(*) AS count, date_trunc('day', create_time) AT TIME ZONE 'UTC' AS day FROM job WHERE create_time >= date_trunc('day', now() AT TIME ZONE 'UTC') - interval '2 days' GROUP BY 1, 2, 3, 5"
+  # Active users dashboard: distinct client IPs in the nginx log (last 10 minutes)
+  galaxy_active_ips:
+    plugin: "exec"
+    config:
+      - commands = [["sudo", "/usr/local/bin/galaxy-active-ips"]]
+      - data_format = "influx"
+      - interval = "1m"
+      - timeout = "30s"
+  # Active users dashboard: distinct users with running or queued jobs, with jobs created
+  # in the last 10 minutes, and registered users (not deleted)
+  galaxy_users:
+    plugin: "postgresql_extensible"
+    config:
+      - address = "host={{ postgres_host }} port={{ postgres_port }} user={{ telegraf_db_user }} dbname={{ _galaxy_db_name }} passfile=/etc/telegraf/.pgpass sslmode=disable"
+      - interval = "1m"
+      - tagexclude = ["server", "db"]
+    queries:
+      jobs:
+        - measurement = "galaxy_users"
+        - withdbname = false
+        - sqlquery = "SELECT count(DISTINCT user_id) FILTER (WHERE state = 'running') AS running, count(DISTINCT user_id) FILTER (WHERE state = 'queued') AS queued, count(DISTINCT user_id) FILTER (WHERE create_time > (now() AT TIME ZONE 'UTC') - interval '10 minutes') AS new_jobs_10m FROM job WHERE state IN ('running', 'queued') OR create_time > (now() AT TIME ZONE 'UTC') - interval '10 minutes'"
+      registered:
+        - measurement = "galaxy_users"
+        - withdbname = false
+        - sqlquery = "SELECT count(*) AS registered FROM galaxy_user WHERE NOT deleted"
   monitor_condor_util_split:
     plugin: "exec"
     config:
