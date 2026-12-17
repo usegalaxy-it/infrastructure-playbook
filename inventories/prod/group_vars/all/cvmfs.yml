@@ -1,0 +1,21 @@
+---
+# CVMFS clients: repositories replicated on our Stratum 1 (cvmfs1.elixirservices.it).
+# For each of them, cvmfs.yml writes /etc/cvmfs/config.d/<repository>.local on the clients
+# (it wins over the domain configuration of cvmfs-config.galaxyproject.org) with our
+# Stratum 1 first and the public Stratum 1 servers as fallback, GeoAPI off so that the
+# order is kept. Add a repository here only when its replica is complete (cvmfs_server check, revision as upstream).
+# Clients use the address of our Stratum 1 on their own private network (traffic stays
+# inside): the play reads the addresses of the Stratum 1 host (group cvmfsstratum1servers)
+# and picks the one in the same /24 as the client, so no internal address is written here.
+# A client on none of its networks uses the public name.
+usegalaxy_it_cvmfs_stratum1_public: http://cvmfs1.elixirservices.it/cvmfs/@fqrn@
+usegalaxy_it_cvmfs_public_stratum1:
+  # cvmfs-config.galaxyproject.org, etc/cvmfs/domain.d/galaxyproject.org.conf, in order of distance
+  - http://cvmfs1-ufr0.galaxyproject.eu/cvmfs/@fqrn@
+  - http://cvmfs1-psu0.galaxyproject.org/cvmfs/@fqrn@
+  - http://cvmfs1-iu0.galaxyproject.org/cvmfs/@fqrn@
+  - http://cvmfs1-tacc0.galaxyproject.org/cvmfs/@fqrn@
+  - http://cvmfs1-mel0.gvl.org.au/cvmfs/@fqrn@
+usegalaxy_it_cvmfs_local_replicas:
+  - data.galaxyproject.org         # complete 17/12/2026, cvmfs_server check OK 19/12
+  - singularity.galaxyproject.org  # complete 20/12/2026, cvmfs_server check OK 21/12

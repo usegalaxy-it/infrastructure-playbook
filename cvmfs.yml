@@ -2,6 +2,7 @@
 # CVMFS for usegalaxy.it, see #81.
 #   ansible-playbook -i inventories/prod cvmfs.yml --limit cvmfsstratum1servers
 #   ansible-playbook -i inventories/prod cvmfs.yml --limit cvmfslocalproxies
+#   ansible-playbook -i inventories/prod cvmfs.yml --limit usegalaxy_it:htcondor_cm:htcondor_exec:celerycluster
 #
 # The first run on the Stratum 1 performs the initial snapshot of every newly
 # added replica inside the play: for large repositories (data, singularity)
@@ -43,3 +44,51 @@
       changed_when: false
   roles:
     - galaxyproject.cvmfs
+
+# Clients: same CVMFS role and variables as in their own playbooks (usegalaxy_it_prod.yml,
+# htcondor.yml, celery.yml), so it can be run alone to change only the CVMFS settings, plus
+# our Stratum 1 first for the replicas listed in usegalaxy_it_cvmfs_local_replicas.
+- name: CVMFS clients
+  hosts: usegalaxy_it:htcondor_cm:htcondor_exec:celerycluster
+  become: true
+  vars_files:
+    - secret_group_vars/os.yml
+  roles:
+    - galaxyproject.cvmfs
+  post_tasks:
+    - name: Read the network addresses of our Stratum 1
+      ansible.builtin.setup:
+        gather_subset: [network]
+      delegate_to: "{{ groups['cvmfsstratum1servers'] | first }}"
+      delegate_facts: true
+      run_once: true
+
+    - name: Pick the address of our Stratum 1 on the network of this client
+      vars:
+        _s1_ips: "{{ hostvars[groups['cvmfsstratum1servers'] | first].ansible_all_ipv4_addresses }}"
+        _my_nets: >-
+          {{ ansible_all_ipv4_addresses | map('regex_replace', '^((\d+\.){3}).*$', '\1') | list }}
+      ansible.builtin.set_fact:
+        _cvmfs_stratum1: >-
+          {{ (_s1_ips | select('match', '^(' ~ (_my_nets | map('regex_escape') | join('|')) ~ ')')
+              | map('regex_replace', '^(.*)$', 'http://\1/cvmfs/@fqrn@') | list
+              + [usegalaxy_it_cvmfs_stratum1_public]) | first }}
+
+    - name: Use our Stratum 1 first for the replicated repositories
+      ansible.builtin.copy:
+        content: |
+          ## Managed by Ansible (cvmfs.yml), see inventories/prod/group_vars/all/cvmfs.yml
+          CVMFS_SERVER_URL="{{ ([_cvmfs_stratum1] + usegalaxy_it_cvmfs_public_stratum1) | join(';') }}"
+          CVMFS_USE_GEOAPI=no
+        dest: /etc/cvmfs/config.d/{{ item }}.local
+        owner: root
+        group: root
+        mode: "0644"
+      loop: "{{ usegalaxy_it_cvmfs_local_replicas }}"
+
+    # The role writes default.local (cvmfs_quota_limit, cvmfs_params) but does not reload the
+    # clients, so reload at every run: it re-reads the configuration of the mounted repositories
+    # without unmounting them, running jobs keep working.
+    - name: Reload the CVMFS client configuration
+      ansible.builtin.command: cvmfs_config reload
+      changed_when: false
