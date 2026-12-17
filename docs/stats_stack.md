@@ -148,7 +148,7 @@ Grafana.
 2. `influxdb.yml`
 3. `telegraf.yml`
 4. `grafana.yml`
-5. `proxy.yml`, to expose Grafana on port 3443 of the control node
+5. `revproxy_dev.yml`, to expose Grafana on port 3443 of the control node
 
 ### prod
 

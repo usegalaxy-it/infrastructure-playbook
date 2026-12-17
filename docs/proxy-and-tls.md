@@ -31,7 +31,7 @@ services.
 
 Files:
 
-- `proxy.yml`: the playbook;
+- `revproxy_dev.yml`: the playbook;
 - `templates/proxy/nginx.conf.j2`: the full nginx configuration;
 - `inventories/dev/group_vars/proxy.yml`: the ports to forward.
 
@@ -52,7 +52,7 @@ proxy_streams:
     backend_port: 443
 ```
 
-To add a service, add an item to the list and run `ansible-playbook proxy.yml`
+To add a service, add an item to the list and run `ansible-playbook revproxy_dev.yml`
 again. Backend IPs come from the inventory.
 
 Notes:

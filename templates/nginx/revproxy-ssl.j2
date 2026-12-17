@@ -1,0 +1,51 @@
+##
+## This file is maintained by Ansible - CHANGES WILL BE OVERWRITTEN
+##
+# Public reverse proxy (revproxy_prod.yml): one server per name in revproxy_sites.
+
+ssl_protocols TLSv1.2 TLSv1.3;
+ssl_session_cache shared:SSL:10m;
+ssl_session_timeout 1h;
+
+# Websockets (Grafana Live)
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      close;
+}
+
+# Unknown names and the bare IP: close the TLS handshake without a certificate
+server {
+    listen 443 ssl default_server;
+    listen [::]:443 ssl default_server;
+    ssl_reject_handshake on;
+}
+{% for site in revproxy_sites if site.backend is defined %}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    server_name {{ site.name }};
+
+    ssl_certificate     /etc/letsencrypt/live/{{ site.name }}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/{{ site.name }}/privkey.pem;
+
+    location / {
+        proxy_pass         {{ site.backend }};
+        proxy_http_version 1.1;
+        proxy_set_header   Host $host;
+        proxy_set_header   X-Real-IP $remote_addr;
+        proxy_set_header   X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header   X-Forwarded-Proto $scheme;
+        proxy_set_header   Upgrade $http_upgrade;
+        proxy_set_header   Connection $connection_upgrade;
+{% if site.backend_tls_name is defined %}
+
+        # The backend certificate is signed by the internal CA (in the system trust store)
+        proxy_ssl_verify              on;
+        proxy_ssl_trusted_certificate /etc/pki/tls/certs/ca-bundle.crt;
+        proxy_ssl_name                {{ site.backend_tls_name }};
+        proxy_ssl_server_name         on;
+{% endif %}
+    }
+}
+{% endfor %}
