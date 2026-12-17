@@ -63,6 +63,16 @@
         immediate: true
         state: enabled
 
+    # Not in the permanent config: the certbot hooks open it at runtime while they run,
+    # and a firewalld reload or a reboot must not leave it open
+    - name: Firewalld | http not in the permanent config
+      ansible.posix.firewalld:
+        service: http
+        zone: public
+        permanent: true
+        immediate: false
+        state: disabled
+
   roles:
     - geerlingguy.repo-epel
     - role: usegalaxy_eu.handy.os_setup
