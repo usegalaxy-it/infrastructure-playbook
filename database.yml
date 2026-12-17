@@ -1,4 +1,9 @@
 ---
+# Meant to run once, when the database VM is created. On an existing database a full run
+# is not safe: the galaxyproject.postgresql template rewrites pg_hba.conf without the
+# replica entry, the replication role puts it back and notifies a PostgreSQL restart.
+# For new users and grants on an existing database run only those tasks:
+#   ansible-playbook database.yml --tags db_users
 - name: Postgresql DB
   hosts: database # <- Inventory entry
   become: true
@@ -29,6 +34,7 @@
     - role: galaxyproject.postgresql_objects
       become: true
       become_user: postgres
+      tags: db_users
 
     - role: usegalaxy-it.postgres_replication
       become: true
@@ -67,3 +73,4 @@
         privs: SELECT
       become: true
       become_user: postgres
+      tags: db_users
