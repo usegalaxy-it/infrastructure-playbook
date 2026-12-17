@@ -503,7 +503,7 @@ rabbitmq_url: "{{ hostvars[groups['rabbitmq'][0]]['ansible_host'] }}"
 redis_connection_string: "redis://:{{ redis_requirepass }}@{{ rabbitmq_url }}:6379/0"
 
 ## Telegraf
-telegraf_plugins_extra:
+telegraf_galaxy_inputs:
   # Storage dashboard: files and size of tus/, and of the files fs-maintenance should have removed
   # (8 days: fs-maintenance removes files older than 7 days once a night, so up to 7 days + 1 is normal)
   tus_files:
@@ -605,6 +605,9 @@ telegraf_plugins_extra:
       - data_format = "influx"
       - interval = "1m"
       - timeout = "10s"
+
+# Inputs of the Galaxy VM plus the checks of the internal services (group_vars/all/telegraf.yml)
+telegraf_plugins_extra: "{{ telegraf_galaxy_inputs | combine(telegraf_service_checks) }}"
 
 # Environment for the gxadmin exec plugins: read-only PostgreSQL user
 # telegraf_db_user (created by database.yml, see group_vars/all/database.yml),

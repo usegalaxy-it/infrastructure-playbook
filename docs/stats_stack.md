@@ -62,7 +62,7 @@ in the inventory (`inventories/<env>/`) and in the secrets.
 | Common Telegraf configuration (outputs, plugins, service checks) | `group_vars/all/telegraf.yml` |
 | VMs with Telegraf | `telegraf` group in `inventories/<env>/inventory` |
 | Groups that only report service state | `telegraf_plugins_default` in that group's `group_vars` (see [Service state](#service-state-status-database)) |
-| Service checks run from the Grafana VM | `telegraf_plugins_extra` and `telegraf_service_checks_env` in `inventories/<env>/group_vars/grafana.yml` |
+| Service checks | internal services: `telegraf_service_checks`, run from the Galaxy VM (`telegraf_plugins_extra` in `usegalaxy_it.yml`); Galaxy over HTTP: `telegraf_galaxy_http_check`, run from the Grafana VM (`grafana.yml`) |
 | Other extra Telegraf plugins for a group | `telegraf_plugins_extra` in that group's `group_vars` (e.g. statsd in `usegalaxy_it.yml`) |
 
 `group_vars/all/` next to the playbooks wins over `inventories/<env>/group_vars/all/`,
@@ -356,12 +356,17 @@ telegraf_plugins_default:
 
 Today: `rabbitmq`, `celerycluster`, `influxdb`, and `keycloak` in prod.
 
-### Service checks, from the Grafana VM
+### Service checks
 
-`telegraf_service_checks` (common) plus `telegraf_service_checks_env`
-(per environment, in `inventories/<env>/group_vars/grafana.yml`) run on the
-Grafana VM only. Addresses come from the inventory (`ansible_host` of the first
-host of each group); the `service` tag names each check.
+Defined in `group_vars/all/telegraf.yml`. Addresses come from the inventory
+(`ansible_host` of the first host of each group); the `service` tag names each
+check, and the dashboard and the alert group by it, not by host.
+
+- Internal services (`telegraf_service_checks`) run on the Galaxy VM: it is on all
+  the networks (in prod the Grafana VM cannot reach the HTCondor one) and these are
+  the paths Galaxy uses.
+- Galaxy over HTTP (`telegraf_galaxy_http_check`) runs on the Grafana VM, so that
+  another machine looks at it.
 
 | service | Check |
 |---|---|
@@ -372,7 +377,8 @@ host of each group); the `service` tag names each check.
 | `influxdb` | TCP 8086 |
 | `htcondor` | TCP 9618 on the central manager |
 
-`result_code` is 0 on success. If the Grafana VM goes down the checks stop too.
+`result_code` is 0 on success. If the Galaxy VM goes down the checks of the internal
+services stop too (Galaxy is down anyway, and "Host not reporting" fires).
 
 ### Dashboard
 
@@ -466,7 +472,7 @@ the same between dev and prod.
 - [x] Grafana login method decided: GitHub
 - [ ] Prod GitHub OAuth app in the `usegalaxy-it` org, with the prod callback
 - [x] VMs with Telegraf: `telegraf` group in the inventory
-- [ ] Keycloak check in `telegraf_service_checks_env` (prod), URL to be decided
+- [ ] Keycloak check (prod), URL to be decided
 - [ ] RabbitMQ port in prod (5671 TLS or 5672) for the service check
 - [ ] Backup of the Grafana PostgreSQL (the prod `ca.key` is backed up by the vault)
 - [x] Dashboards saved as JSON in the repo: Node Detail and InfluxDB (public, from [usegalaxy-eu/grafana-dashboards](https://github.com/usegalaxy-eu/grafana-dashboards)), Service status (internal); more to choose

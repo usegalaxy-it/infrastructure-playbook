@@ -246,6 +246,6 @@ grafana_rhsm_subscription: false
 grafana_rhsm_repo: false
 
 
-# This VM runs the service checks (it already sends its own metrics to InfluxDB).
-# If it goes down the checks stop too: that case could be covered by Healthchecks.
-telegraf_plugins_extra: "{{ telegraf_service_checks }}"
+# This VM checks Galaxy over HTTP; the internal services are checked from the Galaxy VM
+# (group_vars/all/telegraf.yml).
+telegraf_plugins_extra: "{{ telegraf_galaxy_http_check }}"

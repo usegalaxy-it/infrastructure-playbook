@@ -12,8 +12,8 @@ telegraf_influxdb_host: "{{ influxdb.url }}"
 #     status  service state and checks, up/down (internal Grafana org only)
 # - Groups that only report service state: they set telegraf_plugins_default
 #   to [telegraf_systemd_units_plugin] in inventories/<env>/group_vars/<group>.yml.
-# - Service checks from the observer host: telegraf_plugins_extra:
-#   "{{ telegraf_service_checks }}" in inventories/<env>/group_vars/grafana.yml.
+# - Service checks: the internal services from the Galaxy VM (usegalaxy_it group),
+#   the Galaxy HTTP check from the Grafana VM (see below).
 #
 # Note: group_vars/all next to the playbooks wins over
 # inventories/<env>/group_vars/all, but loses to group files
@@ -91,20 +91,14 @@ telegraf_plugins_default:
   - plugin: chrony
   - "{{ telegraf_systemd_units_plugin }}"
 
-# Service checks (up/down) run from one host only (the observer). Addresses
-# come from the inventory: ansible_host of the first host of each group.
-# The "service" tag names each check (used by the Service status dashboard).
-# Checks that exist in one environment only go in telegraf_service_checks_env
-# in inventories/<env>/group_vars/grafana.yml.
+# Service checks (up/down). Addresses come from the inventory: ansible_host of the
+# first host of each group. The "service" tag names each check (used by the Service
+# status dashboard and alert, which group by service, not by host).
+#
+# Internal services: from the Galaxy VM (telegraf_plugins_extra in
+# inventories/<env>/group_vars/usegalaxy_it.yml). It is on all the networks (in prod
+# the Grafana VM cannot reach the HTCondor one) and these are the paths Galaxy uses.
 telegraf_service_checks:
-  check_http_galaxy:
-    plugin: http_response
-    config:
-      - urls = ["https://{{ galaxy_public_hostname }}/api/version"]
-      - response_timeout = "10s"
-      - follow_redirects = false
-    tags:
-      - service = "galaxy"
   check_tcp_rabbitmq:
     plugin: net_response
     config:
@@ -140,3 +134,15 @@ telegraf_service_checks:
       - address = "{{ hostvars[groups['htcondor_cm'][0]].ansible_host }}:9618"
     tags:
       - service = "htcondor"
+
+# Galaxy over HTTP: from the Grafana VM (inventories/<env>/group_vars/grafana.yml), so
+# that another machine looks at it (from the Galaxy VM it would hit its own nginx).
+telegraf_galaxy_http_check:
+  check_http_galaxy:
+    plugin: http_response
+    config:
+      - urls = ["https://{{ galaxy_public_hostname }}/api/version"]
+      - response_timeout = "10s"
+      - follow_redirects = false
+    tags:
+      - service = "galaxy"
