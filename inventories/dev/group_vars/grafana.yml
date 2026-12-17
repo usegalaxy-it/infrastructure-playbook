@@ -67,6 +67,16 @@ grafana_ini:
     name: grafana
     user: grafana
     password: "{{ grafana_secrets.db_password }}"
+  # Alert emails through the Gmail account Galaxy uses (smtp_username/smtp_password in
+  # secret_group_vars/all.yml). grafana.ini then holds secrets: no --diff on grafana.yml.
+  smtp:
+    enabled: true
+    host: smtp.gmail.com:587
+    startTLS_policy: MandatoryStartTLS
+    user: "{{ smtp_username }}"
+    password: "{{ smtp_password }}"
+    from_address: "{{ smtp_username }}"
+    from_name: "usegalaxy.it stats (dev)"
   users:
     allow_sign_up: false
     default_theme: light
@@ -207,21 +217,29 @@ grafana_internal_datasources:
 
 
 # Alerting of the internal org (roles_dev/grafana_orgs): rules in files/grafana/alerting/rules.yml,
-# notifications to Telegram (dev channel; bot token and chat id in the stats secrets file).
-# An SMTP contact point can be added when the mail server is there.
+# notifications to Telegram (bot token and chat id in the stats secrets file) and, when
+# grafana_secrets.alert_emails (vault, list) is not empty, by email to those addresses.
+grafana_alert_emails: "{{ grafana_secrets.alert_emails | default([]) }}"
+_grafana_telegram_receiver:
+  uid: telegram-dev
+  type: telegram
+  settings:
+    bottoken: "{{ grafana_secrets.telegram_bot_token }}"
+    chatid: "{{ grafana_secrets.telegram_chat_id }}"
+    parse_mode: HTML
+    disable_web_page_preview: true
+    # Go template from files/grafana/alerting/telegram.tmpl; !unsafe: not Jinja
+    message: !unsafe '{{ template "usit.telegram.message" . }}'
+_grafana_email_receivers: >-
+  {{ [{'uid': 'email-dev', 'type': 'email',
+      'settings': {'addresses': grafana_alert_emails | join(';'), 'singleEmail': true}}]
+     if grafana_alert_emails | length > 0 else [] }}
 grafana_orgs_internal_alerting:
   contactPoints:
+    # name kept from when it only held Telegram: renaming it would clash with the
+    # provisioned receiver uid of the old contact point
     - name: telegram
-      receivers:
-        - uid: telegram-dev
-          type: telegram
-          settings:
-            bottoken: "{{ grafana_secrets.telegram_bot_token }}"
-            chatid: "{{ grafana_secrets.telegram_chat_id }}"
-            parse_mode: HTML
-            disable_web_page_preview: true
-            # Go template from files/grafana/alerting/telegram.tmpl; !unsafe: not Jinja
-            message: !unsafe '{{ template "usit.telegram.message" . }}'
+      receivers: "{{ [_grafana_telegram_receiver] + _grafana_email_receivers }}"
   policies:
     - receiver: telegram
       group_by: [grafana_folder, alertname]

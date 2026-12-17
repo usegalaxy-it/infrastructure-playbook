@@ -478,4 +478,4 @@ the same between dev and prod.
 - [x] Dashboards saved as JSON in the repo: Node Detail and InfluxDB (public, from [usegalaxy-eu/grafana-dashboards](https://github.com/usegalaxy-eu/grafana-dashboards)), Service status (internal); more to choose
 - [ ] After the first prod run of `influxdb.yml`: `SHOW GRANTS` as in [InfluxDB databases and users](#influxdb-databases-and-users)
 - [ ] Jenkins prod job installs the collections from `requirements.yaml` (`grafana.grafana` >= 6.2.0, needed for `grafana_dashboards_dir`)
-- [ ] Alerts: rules (`files/grafana/alerting/rules.yml`), Telegram message (`telegram.tmpl`) and contact point provisioned by `grafana_orgs`; prod Telegram channel and bot token in the prod secrets file; SMTP contact point when the mail server is there
+- [ ] Alerts: rules (`files/grafana/alerting/rules.yml`), Telegram message (`telegram.tmpl`) and contact point provisioned by `grafana_orgs`; prod Telegram channel and bot token in the prod secrets file; alert emails through Galaxy's Gmail account to `grafana_secrets.alert_emails` (vault list; none while empty). `grafana.ini` holds the SMTP and GitHub secrets: never `--diff` on `grafana.yml`
