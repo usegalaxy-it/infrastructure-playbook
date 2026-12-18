@@ -1,17 +1,54 @@
 ---
 - name: Telegraf agent
-  hosts: usegalaxy_it:database:htcondor_exec:htcondor_cm:grafana
+  hosts: telegraf
   become: true
   vars_files:
     - "secret_group_vars/all.yml"
     - "{{ stats_secrets_file }}"
+    - "{{ db_secrets_file }}"
   pre_tasks:
     - name: Trust internal CA
       ansible.builtin.include_tasks: trust_internal_ca.yml
       when: internal_ca_dir is defined
+    - name: Expected HTCondor execute nodes, read by monitor-condor-hosts
+      ansible.builtin.copy:
+        content: "{% for h in groups['htcondor_exec'] %}{{ h }}\n{% endfor %}"
+        dest: /etc/condor-expected-hosts
+        mode: "0644"
+      when: inventory_hostname in groups['usegalaxy_it']
   roles:
     - dj-wasabi.telegraf
+    - hxr.monitor-cluster
   post_tasks:
+    # Password for the gxadmin exec plugins (Galaxy VM only, see
+    # telegraf_gxadmin_env in the usegalaxy_it group_vars)
+    - name: pgpass for the telegraf user
+      ansible.builtin.copy:
+        content: "{{ postgres_host }}:{{ postgres_port }}:*:{{ telegraf_db_user }}:{{ _telegraf_db_pass }}\n"
+        dest: /etc/telegraf/.pgpass
+        owner: telegraf
+        group: telegraf
+        mode: "0600"
+      no_log: true
+      when: inventory_hostname in groups['usegalaxy_it']
+
+    - name: Script for the active users dashboard (distinct IPs in the nginx log)
+      ansible.builtin.copy:
+        src: files/telegraf/galaxy-active-ips
+        dest: /usr/local/bin/galaxy-active-ips
+        mode: "0755"
+      when: inventory_hostname in groups['usegalaxy_it']
+
+    # The nginx log is readable only by root: telegraf runs the script with sudo,
+    # this one command only (it takes no arguments)
+    - name: Let telegraf run galaxy-active-ips as root
+      community.general.sudoers:
+        name: telegraf-galaxy-active-ips
+        user: telegraf
+        commands: /usr/local/bin/galaxy-active-ips
+        nopassword: true
+      when: inventory_hostname in groups['usegalaxy_it']
+
     - name: Restart telegraf if the trusted CAs changed
       ansible.builtin.systemd:
         name: telegraf

@@ -10,6 +10,9 @@ influxdb_users:
   regular:
     - {username: "{{ influxdb.grafana.username }}", password: "{{ influxdb.grafana.password }}"}
     - {username: "{{ influxdb.node.username }}", password: "{{ influxdb.node.password }}"}
+    # internal Grafana org (alerts): the role creates it without grants,
+    # READ is added in influxdb.yml
+    - {username: "{{ influxdb.grafana_internal.username }}", password: "{{ influxdb.grafana_internal.password }}"}
 influxdb_data_dir: /data/monitoring/influxdb_data # TODO
 
 influxdb_databases:
@@ -17,6 +20,8 @@ influxdb_databases:
   - grt
   - galaxy_stats
   - notifications
+  # service checks (up/down): read only by the internal Grafana org
+  - status
 # TODO: Rework of the databases needed and their organization
 
 
@@ -36,7 +41,7 @@ influxdb_container_standalone_setup_details:
       'INFLUXDB_HTTP_HTTPS_PRIVATE_KEY': "/etc/ssl/user/privkey-influxdb.pem",
       'INFLUXDB_HTTP_LOG_ENABLED': "false",
       'INFLUXDB_DATA_INDEX_VERSION': "tsi1",
-      'INFLUXDB_DATA_CACHE_MAX_MEMORY_SYZE': '1048576000', # TODO
+      'INFLUXDB_DATA_CACHE_MAX_MEMORY_SIZE': '1048576000', # TODO
       'INFLUXDB_DATA_CACHE_SNAPSHOT_WRITE_COLD_DURATION': "10s",
       'INFLUXDB_DATA_MAX_VALUES_PER_TAG': '3000000',
       'INFLUXDB_LOGGING_LEVEL': "error"
@@ -45,37 +50,19 @@ influxdb_container_standalone_setup_details:
 # https://docs.influxdata.com/influxdb/v1.8/administration/config/
 
 # create user task
+# Same UID/GID as the InfluxDB 1.13 container (influxdb_container_uid). On the prod VM
+# 999 belongs to unbound: with 999, os_setup would remap unbound to another UID.
 handy_groups:
   - group_name: influxdb
-    group_gid: 999
+    group_gid: "{{ influxdb_container_uid }}"
 
 handy_users:
   - user_name: influxdb
-    user_uid: 999
+    user_uid: "{{ influxdb_container_uid }}"
     user_group: influxdb
 
-# Certbot
-certbot_admin_email: usegalaxy.it@gmail.com
-certbot_agree_tos: --agree-tos
-certbot_auth_method: --webroot
-certbot_auto_renew: true
-certbot_auto_renew_user: root
-certbot_auto_renew_hour: "{{ 23 | random(seed=inventory_hostname) }}"
-certbot_auto_renew_minute: "{{ 59 | random(seed=inventory_hostname) }}"
-certbot_domains:
-  - "{{ hostname }}"
-certbot_environment: "production"    # change to production when ready to go
-certbot_install_method: virtualenv
-certbot_share_key_users:
-  - nginx
-  - influxdb
-
-certbot_post_renewal: |
-    systemctl restart nginx || true
-    systemctl restart docker || true
-certbot_virtualenv_package_name: python3-virtualenv
-certbot_virtualenv_command: virtualenv
-certbot_well_known_root: /srv/nginx/_well-known_root
+# Keep the VM name given by the CNR (os_setup would set the usegalaxy.eu-style name)
+influxdb_vm_hostname: vm-usegalaxy-influxdb.usegalaxy.lan
 
 # NGINX
 nginx_enable_default_server: false
@@ -85,8 +72,14 @@ nginx_ssl_servers:
   - influxdb-ssl
 nginx_remove_default_vhost: true
 
-# Nginx Letsencrypt bindings # TODO
-nginx_ssl_role: usegalaxy-eu.certbot
+# Certificate signed by the internal CA: InfluxDB has no public address. One VM on both
+# networks: Telegraf on 10.10.9.0/24 uses 10.10.9.24, on 10.10.10.0/24 (HTCondor) 10.10.10.26.
+nginx_ssl_role: internal_tls
+internal_tls_sans: ["DNS:{{ inventory_hostname }}", "IP:10.10.9.24", "IP:10.10.10.26"]
+internal_tls_key_users:
+  - nginx
+  - { name: influxdb, owner: "{{ influxdb_container_uid }}" }
+internal_tls_restart_containers: [influxdb_server] # restarts container after certificate change
 nginx_conf_ssl_certificate: /etc/ssl/certs/fullchain.pem
 nginx_conf_ssl_certificate_key: /etc/ssl/user/privkey-nginx.pem
 
@@ -101,4 +94,22 @@ firewall_internal_services:
   - influxdb
 
 # Block device for the InfluxDB data volume (mounted on /data)
-influxdb_data_device: /dev/disk/by-id/CHANGEME  # check with: ls -l /dev/disk/by-id/ on the prod VM
+# LVM volume prepared on the VM (sdb), already ext4 and mounted on /data:
+# same device and options as in its /etc/fstab, so the play leaves the line as it is
+influxdb_data_device: /dev/mapper/data_influxdb-data
+influxdb_data_mount_opts: defaults,nofail
+influxdb_data_mount_passno: 2
+
+# Telegraf: only service state (status database), no performance metrics
+telegraf_plugins_default:
+  - "{{ telegraf_systemd_units_plugin }}"
+
+# InfluxDB OSS 1.13 instead of the 1.8 of usegalaxy_eu.influxdbserver (same InfluxQL
+# and HTTP API). The role takes name, hostname and image from this dict.
+influxdb_container:
+  name: influxdb_server
+  image: influxdb:1.13.2
+  hostname: "{{ inventory_hostname }}"
+# User the influxdb image runs as (1500 since 1.11; the 1.8 image ran as root):
+# owner of the data directory and of the TLS private key
+influxdb_container_uid: 1500

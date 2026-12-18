@@ -1,0 +1,23 @@
+---
+# Public reverse proxy (revproxy_prod.yml)
+
+# Keep the VM name given by the CNR (os_setup would set inventory_hostname)
+revproxy_vm_hostname: vm-usegalaxy-revproxy.usegalaxy.lan
+
+# Interface with the public IP: the play checks that the default route uses it
+revproxy_public_interface: ens19
+
+# One Let's Encrypt certificate per name. With a backend nginx also serves the name;
+# backend_tls_name is the name in the backend certificate (internal CA), checked by nginx.
+revproxy_sites:
+  - name: stats.usegalaxy.it    # Grafana
+    backend: "https://{{ hostvars[groups['grafana'][0]]['ansible_host'] }}"
+    backend_tls_name: "{{ groups['grafana'][0] }}"
+  - name: build.usegalaxy.it    # Jenkins: backend still to be decided
+  - name: monitor.usegalaxy.it  # purpose still to be decided
+
+# galaxyproject.nginx: no default server and only the HTTPS vhosts, nothing on port 80
+# (certbot uses it in standalone mode while renewing)
+nginx_enable_default_server: false
+nginx_ssl_servers:
+  - revproxy-ssl

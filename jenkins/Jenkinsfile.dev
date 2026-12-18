@@ -1,5 +1,9 @@
+// Schedule here, not in the Jenkins UI: the triggers of the Jenkinsfile override it.
 pipeline {
         agent { label "usegalaxyit_dev" }
+        triggers {
+                cron('H 2 * * *')
+        }
         options {
                 disableConcurrentBuilds()
                 ansiColor('xterm')

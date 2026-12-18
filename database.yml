@@ -1,4 +1,9 @@
 ---
+# Meant to run once, when the database VM is created. On an existing database a full run
+# is not safe: the galaxyproject.postgresql template rewrites pg_hba.conf without the
+# replica entry, the replication role puts it back and notifies a PostgreSQL restart.
+# For new users and grants on an existing database run only those tasks:
+#   ansible-playbook database.yml --tags db_users
 - name: Postgresql DB
   hosts: database # <- Inventory entry
   become: true
@@ -29,6 +34,7 @@
     - role: galaxyproject.postgresql_objects
       become: true
       become_user: postgres
+      tags: db_users
 
     - role: usegalaxy-it.postgres_replication
       become: true
@@ -52,3 +58,29 @@
         login_db: "galaxy"
       become: true
       become_user: postgres
+
+    # Read-only user of the Telegraf collectors (created by postgresql_objects,
+    # see telegraf_db_user): SELECT only on the tables its queries read
+    # (gxadmin queue-overview and upload-gb-in-past-hour, galaxy_jobs_daily).
+    # Not via postgresql_objects_privileges: the role still passes `database`,
+    # which community.postgresql 4.x no longer accepts (login_db is required).
+    - name: Grant SELECT to the Telegraf read-only user
+      community.postgresql.postgresql_privs:
+        login_db: "galaxy"
+        roles: "{{ telegraf_db_user }}"
+        type: table
+        objs: job,job_to_output_dataset,history_dataset_association,dataset
+        privs: SELECT
+      become: true
+      become_user: postgres
+      tags: db_users
+
+    # Only the columns needed to count registered users: no email, name or password hash
+    - name: Grant SELECT on galaxy_user (id, deleted) to the Telegraf read-only user
+      community.postgresql.postgresql_query:
+        login_db: "galaxy"
+        query: "GRANT SELECT (id, deleted) ON galaxy_user TO {{ telegraf_db_user }}"
+      changed_when: false
+      become: true
+      become_user: postgres
+      tags: db_users

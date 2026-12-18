@@ -1,0 +1,60 @@
+// Stats stack in dev: Telegraf on the "telegraf" group, then Grafana (dashboards, alerting).
+// Nightly, after the Galaxy job (02:00). Never --diff: it would print the InfluxDB password
+// (telegraf.conf) and the SMTP/GitHub secrets (grafana.ini) in the Jenkins log.
+// Hardening is left to manual runs. ANSIBLE_ALLOW_BROKEN_CONDITIONALS only for grafana.yml:
+// grafana.grafana has a broken `when` that fails when a dashboard is removed from the repo.
+pipeline {
+        agent { label "usegalaxyit_dev" }
+        triggers {
+                cron('H 5 * * *')
+        }
+        options {
+                disableConcurrentBuilds()
+                ansiColor('xterm')
+        }
+        environment {
+                VAULT_PASS = credentials('SN06_VAULT_PASS')
+                ANSIBLE_FORCE_COLOR = '1'
+        }
+        stages {
+                stage('setup') {
+                        steps {
+                                sh '''
+                                python3 -m venv venv
+                                . venv/bin/activate
+                                python -m pip install -r requirements.txt
+                                ansible-galaxy install -r requirements.yaml --force
+                                '''
+                        }
+                }
+                stage('telegraf') {
+                        steps {
+                                sh '''
+                                . venv/bin/activate
+                                ansible-playbook -i inventories/dev --vault-password-file "$VAULT_PASS" telegraf.yml
+                                '''
+                        }
+                }
+                stage('grafana') {
+                        steps {
+                                sh '''
+                                . venv/bin/activate
+                                ANSIBLE_ALLOW_BROKEN_CONDITIONALS=True ansible-playbook -i inventories/dev --vault-password-file "$VAULT_PASS" grafana.yml --limit grafana --skip-tags hardening
+                                '''
+                        }
+                }
+        }
+        post {
+                failure {
+                        emailext (
+                        subject: '$DEFAULT_SUBJECT',
+                        body: '$DEFAULT_CONTENT',
+                        to: "andrea.falconetti@unimi.it",
+                        attachLog: true
+                        )
+                }
+                always {
+                        cleanWs()
+                }
+        }
+}

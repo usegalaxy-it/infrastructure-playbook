@@ -134,14 +134,6 @@ redis_loglevel: "notice"
 redis_logfile: /var/log/redis/redis-server.log
 redis_conf_path: /etc/redis
 
-## Telegraf
-#telegraf_plugins_extra:
-#  prometheus:
-#    plugin: prometheus
-#    config:
-#      - urls = ["http://172.17.0.2:15692/metrics"]
-
-
 # Fixed Erlang cookie: without it the rabbitmqserver role writes a new random cookie on every run,
 # and rabbitmqctl can no longer talk to the running node. The value lives in the prod vault.
 rabbitmq_predefined_erlang_cookie: "{{ rabbitmq_erlang_cookie_secret }}"
@@ -151,3 +143,6 @@ rabbitmq_predefined_erlang_cookie: "{{ rabbitmq_erlang_cookie_secret }}"
 nginx_conf_ssl_protocols:
   - TLSv1.2
   - TLSv1.3
+# Only service state (status database), no performance metrics
+telegraf_plugins_default:
+  - "{{ telegraf_systemd_units_plugin }}"
