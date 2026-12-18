@@ -245,15 +245,16 @@ local_job-trace() { ## <job id> | --cluster <id>: Follow a job from Galaxy to HT
 	else
 		# Tab separated (-af:t): HoldReason has spaces, asked apart when the job is held
 		local -a attrs=(ClusterId LastRemoteHost RemoteHost JobStatus ExitCode ExitBySignal ExitSignal
-		                RemoteWallClockTime MemoryUsage RequestMemory RequestCpus EnteredCurrentStatus)
+		                RemoteWallClockTime MemoryUsage RequestMemory RequestCpus EnteredCurrentStatus
+		                JobCurrentStartDate)
 		local out
 		out=$(condor_q "$extid" -af:t "${attrs[@]}" 2>/dev/null)
 		[[ -z "$out" ]] && out=$(condor_history "$extid" -limit 1 -af:t "${attrs[@]}" 2>/dev/null)
 		if [[ -z "$out" ]]; then
 			echo "cluster $extid: not in the queue nor in the history (history already rotated?)"
 		else
-			local cid lrh rh st ec ebs es wall mem reqmem reqcpu ecs
-			IFS=$'\t' read -r cid lrh rh st ec ebs es wall mem reqmem reqcpu ecs <<< "$out"
+			local cid lrh rh st ec ebs es wall mem reqmem reqcpu ecs jcs
+			IFS=$'\t' read -r cid lrh rh st ec ebs es wall mem reqmem reqcpu ecs jcs <<< "$out"
 			local status
 			case "$st" in
 				1) status="Idle" ;; 2) status="Running" ;; 3) status="Removed" ;;
@@ -271,7 +272,17 @@ local_job-trace() { ## <job id> | --cluster <id>: Follow a job from Galaxy to HT
 				echo "exit: code $ec"
 			fi
 			[[ "$st" == "5" ]] && echo "hold reason: $(condor_q "$extid" -af HoldReason 2>/dev/null)"
-			echo "run time: ${wall}s, memory used: ${mem} MB of ${reqmem} MB requested, cpus: ${reqcpu}"
+			# RemoteWallClockTime is only updated when the job stops: for a running job,
+			# count from the start of the current run
+			local secs="${wall%.*}" running=""
+			if [[ "$st" == "2" && "$jcs" =~ ^[0-9]+$ ]]; then
+				secs=$(( $(date +%s) - jcs ))
+				running=" (so far)"
+			fi
+			if [[ "$secs" =~ ^[0-9]+$ ]]; then
+				secs=$(printf '%dd %02dh %02dm' $((secs / 86400)) $((secs % 86400 / 3600)) $((secs % 3600 / 60)))
+			fi
+			echo "run time: ${secs}${running}, memory used: ${mem} MB of ${reqmem} MB requested, cpus: ${reqcpu}"
 		fi
 	fi
 
@@ -292,7 +303,22 @@ local_job-trace() { ## <job id> | --cluster <id>: Follow a job from Galaxy to HT
 		return
 	fi
 	local cmd=(journalctl -u "$unit" --utc --since "$since UTC" --until "$until UTC" -o cat)
-	"${cmd[@]}" | grep -E "$pattern" | sed -E 's/ \[pN:[^]]*\]//'
+	local lines
+	lines=$("${cmd[@]}" | grep -E "$pattern" | sed -E 's/ \[pN:[^]]*\]//')
+	if [[ -n "$lines" ]]; then
+		echo "$lines"
+		return
+	fi
+	# Nothing found: say whether the journal still goes back to the job
+	local first
+	first=$(journalctl -u "$unit" --utc -o short-iso --no-pager 2>/dev/null | head -n 1 | cut -d' ' -f1)
+	if [[ -z "$first" ]]; then
+		echo "no lines: the journal has nothing for $unit"
+	elif [[ "$(date -u -d "$first" +%s 2>/dev/null)" -gt "$(date -u -d "$since UTC" +%s)" ]]; then
+		echo "no lines: the journal of $unit starts at $first, after the job ($since UTC)"
+	else
+		echo "no lines name job $job in the journal of $unit between $since and $until UTC"
+	fi
 }
 
 # Helper (not a gxadmin command): $1 = extra WHERE condition, $2 = 1 to commit
