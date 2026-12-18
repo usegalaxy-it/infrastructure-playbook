@@ -280,7 +280,7 @@ local_job-trace() { ## <job id> | --cluster <id>: Follow a job from Galaxy to HT
 				running=" (so far)"
 			fi
 			if [[ "$secs" =~ ^[0-9]+$ ]]; then
-				secs=$(printf '%dd %02dh %02dm' $((secs / 86400)) $((secs % 86400 / 3600)) $((secs % 3600 / 60)))
+				secs=$(printf '%dd %02dh %02dm %02ds' $((secs / 86400)) $((secs % 86400 / 3600)) $((secs % 3600 / 60)) $((secs % 60)))
 			fi
 			echo "run time: ${secs}${running}, memory used: ${mem} MB of ${reqmem} MB requested, cpus: ${reqcpu}"
 		fi
