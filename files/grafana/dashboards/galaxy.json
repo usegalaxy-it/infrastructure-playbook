@@ -131,7 +131,8 @@
               }
             ]
           },
-          "unit": "short"
+          "unit": "short",
+          "noValue": "No unscheduled jobs"
         },
         "overrides": [
           {
@@ -333,7 +334,8 @@
               }
             ]
           },
-          "unit": "short"
+          "unit": "short",
+          "noValue": "No queued jobs"
         },
         "overrides": [
           {
