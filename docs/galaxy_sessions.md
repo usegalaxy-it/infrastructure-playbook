@@ -32,7 +32,7 @@ No role: a few tasks with standard modules in `usegalaxy_it_<env>.yml`, tag
 | `file` | `/etc/gxadmin/` |
 | `copy` | `/etc/gxadmin/gxadmin-local.sh` from `files/gxadmin/gxadmin-local.sh` |
 | `copy` | `/etc/profile.d/gxadmin.sh`: `GXADMIN_SITE_SPECIFIC` and `PGHOST`, `PGPORT`, `PGUSER`, `PGDATABASE` for login shells |
-| `cron` | "Expire Galaxy sessions", every night at 00:30, as `galaxy` |
+| `cron` | "Expire Galaxy sessions", every night at 00:30, as `galaxy`, if `galaxy_session_expire_cron_enabled` |
 
 gxadmin loads its site-specific functions from **one file**, the one named by
 `GXADMIN_SITE_SPECIFIC` (default `~/.config/gxadmin-local.sh`). In that file a
@@ -60,6 +60,7 @@ ansible-playbook usegalaxy_it_<env>.yml --tags galaxy_sessions --skip-tags alway
 | Variable | Where | Default | Meaning |
 |---|---|---|---|
 | `galaxy_session_max_days` | `inventories/<env>/group_vars/usegalaxy_it.yml` | `30` | Sessions of logged-in users created more than this many days ago are invalidated every night |
+| `galaxy_session_expire_cron_enabled` | same | `true` in dev, `false` in prod | Nightly cron of the limit on or off (off: the cron is removed). The first night it is on, every user who logged in more than `galaxy_session_max_days` days ago is logged out |
 
 Keep Keycloak's **SSO Session Max** of the realm at the same value: otherwise a
 user whose Galaxy session expired logs in again through the Keycloak session

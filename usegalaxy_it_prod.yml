@@ -301,6 +301,7 @@
           PGDATABASE={{ _galaxy_db_name }}
           {{ gxadmin_bin_dir }}/gxadmin local sessions-expire {{ galaxy_session_max_days }} --commit
           2>&1 | logger -t gxadmin-sessions-expire
+        state: "{{ 'present' if galaxy_session_expire_cron_enabled | bool else 'absent' }}"
   roles:
     ## Starting configuration of the operating system
     - role: usegalaxy_eu.handy.os_setup

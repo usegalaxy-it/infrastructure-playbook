@@ -666,3 +666,7 @@ telegraf_gxadmin_env:
 # "SSO Session Max" of the realm at the same value, or users get back in
 # without a password through the still valid Keycloak session.
 galaxy_session_max_days: 30
+# Nightly cron of the limit: off, the cron is removed and only the commands are installed.
+# The first night it is on, every user who logged in more than galaxy_session_max_days ago is
+# logged out.
+galaxy_session_expire_cron_enabled: false  # turn on after aligning the SSO Session Max of the Keycloak realm
