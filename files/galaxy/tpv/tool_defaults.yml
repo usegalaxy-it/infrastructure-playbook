@@ -74,7 +74,8 @@ tools:
       - id: container
         # With singularity_default false, Conda stays the default: run in Singularity the tools tagged
         # singularity (or docker, from the shared database) and every tool of users with the
-        # apptainer-only-users role. With singularity_default true, run every tool in Singularity.
+        # apptainer-only-users role, and the container-only tools (a <container>, no <requirement>).
+        # With singularity_default true, run every tool in Singularity.
         # Never for tools in conda_legacy_tools.yml nor for tools that need Galaxy's own Python environment.
         if: |
           tags = set(entity.tpv_tags.require or []) | set(entity.tpv_tags.prefer or [])
@@ -86,8 +87,10 @@ tools:
           apptainer_user = user is not None and any(
               r.name == "apptainer-only-users" for r in user.all_roles() if not r.deleted
           )
+          # Container-only tools: a <container> and no <requirement>, so there is no Conda environment to use.
+          container_only = bool(getattr(tool, "containers", None)) and not list(getattr(tool, "requirements", None) or [])
           not conda_legacy and not internal and (
-              singularity_default or bool(tags & {"singularity", "docker"}) or apptainer_user
+              singularity_default or bool(tags & {"singularity", "docker"}) or apptainer_user or container_only
           )
         params:
           singularity_enabled: true
