@@ -13,8 +13,10 @@ galaxy_cvmfs_repos_enabled: false
 # (the initial snapshot runs inside the play and takes many hours).
 usegalaxy_it_cvmfs_replicas:
   - cvmfs-config.galaxyproject.org
-  - data.galaxyproject.org
-  # - singularity.galaxyproject.org
+  - data.galaxyproject.org  # complete 17/12/2026 (revision 500201, about 6.5 TB on disk)
+  # Stratum 0 at usegalaxy.eu (cvmfs-stratum0.galaxyproject.eu, HTTP only): about 130k
+  # images, 35.7 TB uncompressed (squashfs images, little left to compress).
+  - singularity.galaxyproject.org
   # - idc.galaxyproject.org
   # - main.galaxyproject.org
   # - usegalaxy.galaxyproject.org
