@@ -11,7 +11,7 @@
   "editable": true,
   "graphTooltip": 1,
   "time": {
-    "from": "now-30d",
+    "from": "now-90d",
     "to": "now"
   },
   "refresh": "10m",
@@ -46,7 +46,7 @@
             "uid": "status"
           },
           "rawQuery": true,
-          "query": "SELECT last(\"expiry\") / 86400 AS \"days\", last(\"enddate\") * 1000 AS \"expires\" FROM \"x509_cert\" WHERE (\"san\" =~ /.+/ OR \"service\" = 'internal-ca') AND $timeFilter GROUP BY \"service\", \"common_name\", \"issuer_common_name\"",
+          "query": "SELECT last(\"expiry\") AS \"expiry\", \"enddate\" FROM \"x509_cert\" WHERE (\"san\" =~ /.+/ OR \"service\" = 'internal-ca') AND $timeFilter GROUP BY \"service\", \"common_name\", \"issuer_common_name\"",
           "resultFormat": "table"
         }
       ],
@@ -56,9 +56,38 @@
           "options": {}
         },
         {
+          "id": "calculateField",
+          "options": {
+            "mode": "binary",
+            "binary": {
+              "left": "expiry",
+              "operator": "/",
+              "right": "86400"
+            },
+            "alias": "days",
+            "replaceFields": false
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "binary",
+            "binary": {
+              "left": "enddate",
+              "operator": "*",
+              "right": "1000"
+            },
+            "alias": "expires",
+            "replaceFields": false
+          }
+        },
+        {
           "id": "organize",
           "options": {
-            "excludeByName": {},
+            "excludeByName": {
+              "expiry": true,
+              "enddate": true
+            },
             "indexByName": {
               "service": 0,
               "common_name": 1,
@@ -186,7 +215,7 @@
       "id": 2,
       "type": "timeseries",
       "title": "Days left",
-      "description": "Days to expiry over time, only the last 90 days before expiry (the internal CA and the 2-year internal certificates stay above the top until then). A line drops by one a day and jumps back up at each renewal: Let's Encrypt renews at 30 days, so a line that keeps falling under 30 means the renewal is failing.",
+      "description": "Days to expiry over time, only the last 90 days before expiry (the internal CA and the 2-year internal certificates stay above the top until then). A line drops by one a day and jumps back up at each renewal: Let's Encrypt renews at 30 days. Background: yellow under 30 days (the renewal should have happened), red under 14 (alert). A line inside the yellow band means the renewal is failing.",
       "datasource": {
         "type": "influxdb",
         "uid": "status"
@@ -212,15 +241,15 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "d",
+          "unit": "suffix: days",
           "decimals": 0,
           "min": 0,
           "custom": {
-            "lineWidth": 1,
+            "lineWidth": 2,
             "fillOpacity": 0,
             "spanNulls": true,
             "thresholdsStyle": {
-              "mode": "line"
+              "mode": "area"
             }
           },
           "thresholds": {

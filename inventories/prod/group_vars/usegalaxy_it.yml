@@ -639,8 +639,10 @@ telegraf_cert_targets:
   - {service: "{{ hostvars[groups['keycloak'][0]].dns_name }}", source: "tcp://{{ hostvars[groups['keycloak'][0]].ansible_host }}:443", name: "{{ hostvars[groups['keycloak'][0]].dns_name }}"}
   - {service: "{{ hostvars[groups['rabbitmq'][0]].dns_name }}", source: "tcp://{{ hostvars[groups['rabbitmq'][0]].ansible_host }}:5671", name: "{{ hostvars[groups['rabbitmq'][0]].dns_name }}"}  # for the remote Pulsar
   - {service: stats.usegalaxy.it, source: "tcp://{{ hostvars[groups['revproxy'][0]].ansible_host }}:443", name: stats.usegalaxy.it}  # reverse proxy, one certificate per name
-  # build and monitor: certificate only, no server in nginx yet ("unrecognized name"): add them
-  # here when they get a backend (the nightly certificates.yml check reads their files meanwhile)
+  # build and monitor: certificate only, no server in nginx yet ("unrecognized name").
+  # Uncomment when they get a backend (the nightly certificates.yml check reads their files meanwhile)
+  # - {service: build.usegalaxy.it, source: "tcp://{{ hostvars[groups['revproxy'][0]].ansible_host }}:443", name: build.usegalaxy.it}
+  # - {service: monitor.usegalaxy.it, source: "tcp://{{ hostvars[groups['revproxy'][0]].ansible_host }}:443", name: monitor.usegalaxy.it}
   # Internal CA
   - {service: grafana, source: "tcp://{{ hostvars[groups['grafana'][0]].ansible_host }}:443"}
   - {service: influxdb, source: "tcp://{{ hostvars[groups['influxdb'][0]].ansible_host }}:8086"}
