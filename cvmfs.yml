@@ -65,9 +65,9 @@
 
     - name: Pick the address of our Stratum 1 on the network of this client
       vars:
-        _s1_ips: "{{ hostvars[groups['cvmfsstratum1servers'] | first].ansible_all_ipv4_addresses }}"
+        _s1_ips: "{{ hostvars[groups['cvmfsstratum1servers'] | first].ansible_facts.all_ipv4_addresses }}"
         _my_nets: >-
-          {{ ansible_all_ipv4_addresses | map('regex_replace', '^((\d+\.){3}).*$', '\1') | list }}
+          {{ ansible_facts.all_ipv4_addresses | map('regex_replace', '^((\d+\.){3}).*$', '\1') | list }}
       ansible.builtin.set_fact:
         _cvmfs_stratum1: >-
           {{ (_s1_ips | select('match', '^(' ~ (_my_nets | map('regex_escape') | join('|')) ~ ')')
