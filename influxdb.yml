@@ -15,6 +15,14 @@
       ansible.builtin.package:
         name: dnf-plugins-core
         state: present
+    - name: InfluxDB data owned by the user of the container
+      ansible.builtin.file:
+        path: "{{ influxdb_data_dir }}"
+        state: directory
+        owner: "{{ influxdb_container_uid }}"
+        group: "{{ influxdb_container_uid }}"
+        recurse: true
+      become: true
 
     - name: Enable CRB (CodeReady Builder)
       ansible.builtin.command: dnf config-manager --set-enabled crb
@@ -23,7 +31,7 @@
     - name: Install Dependencies
       become: true
       ansible.builtin.package:
-        name: ['python3-virtualenv', 'python3-docker', 'perl', 'firewalld', 'initscripts-service']
+        name: ['python3-virtualenv', 'python3-docker', 'perl', 'firewalld', 'initscripts-service', 'python3-cryptography']
     - name: Create data dir
       ansible.builtin.file:
         state: directory
@@ -39,6 +47,8 @@
         path: /data
         src: "{{ influxdb_data_device }}"
         fstype: ext4
+        opts: "{{ influxdb_data_mount_opts | default('defaults') }}"
+        passno: "{{ influxdb_data_mount_passno | default('0') }}"
         state: mounted
       become: true
     - name: Configure SELinux
@@ -69,6 +79,18 @@
         owner: root
         group: root
       notify: copied_service
+    # Reload now, so firewalld knows the influxdb service before it is opened
+    - name: Flush handlers
+      ansible.builtin.meta: flush_handlers
+    - name: Open the internal services in firewalld
+      ansible.posix.firewalld:
+        service: "{{ item }}"
+        zone: public
+        permanent: true
+        immediate: true
+        state: enabled
+      loop: "{{ firewall_internal_services }}"
+      when: env == 'prod'  # firewalld is not running in dev
 
   handlers:
     - name: Reload Firewalld
@@ -86,7 +108,7 @@
     #   become: true
     - role: usegalaxy_eu.handy.os_setup
       vars:
-        hostname: "usegalaxy-it-influxdb"
+        hostname: "{{ influxdb_vm_hostname | default('usegalaxy-it-influxdb') }}"
         enable_hostname: true
         enable_powertools: true        # geerlingguy.repo-epel role doesn't enable PowerTools repository
         enable_remap_user: true
@@ -107,8 +129,10 @@
     #       the role gives for granted that the hostname = FQDN of the server.
     - dj-wasabi.telegraf
     # hardening
-    - os_hardening
-    - ssh_hardening
+    - role: os_hardening
+      tags: hardening   # skip with --skip-tags hardening
+    - role: ssh_hardening
+      tags: hardening   # skip with --skip-tags hardening
 
   post_tasks:
     # The role grants ALL to the Grafana user on every run; Grafana only needs READ
@@ -124,3 +148,60 @@
       loop: [_internal, galaxy, galaxy_stats, grt, notifications]
       no_log: true
       when: not ansible_check_mode
+    # Internal Grafana org (alerts, login only): reads everything, including status
+    - name: InfluxDB | Grafana internal user reads every database
+      community.docker.docker_container_exec:
+        container: "{{ influxdb_container.name }}"
+        command: >-
+          influx -ssl -host "{{ influxdb.url }}"
+          -username "{{ influxdb_users.admin[0].username }}"
+          -password "{{ influxdb_users.admin[0].password }}"
+          -execute "GRANT READ ON {{ item }} TO {{ influxdb.grafana_internal.username }}"
+      loop: "{{ ['_internal'] + influxdb_databases }}"
+      no_log: true
+      when: not ansible_check_mode
+    # Long-term retention policy of the galaxy database (stats_longterm_retention,
+    # group_vars/all/telegraf.yml), not the default one: Telegraf writes there only
+    # the measurements in _telegraf_longterm_measurements. The role only knows
+    # CREATE, which cannot change an existing policy: create it if missing, alter
+    # its duration if it differs.
+    - name: InfluxDB | retention policies of the galaxy database
+      community.docker.docker_container_exec:
+        container: "{{ influxdb_container.name }}"
+        command: >-
+          influx -ssl -host "{{ influxdb.url }}" -format json
+          -username "{{ influxdb_users.admin[0].username }}"
+          -password "{{ influxdb_users.admin[0].password }}"
+          -execute "SHOW RETENTION POLICIES ON galaxy"
+      register: __influxdb_galaxy_rps
+      changed_when: false
+      no_log: true
+      when: not ansible_check_mode
+    - name: InfluxDB | current and wanted duration of the long-term policy
+      ansible.builtin.set_fact:
+        __longterm_duration: >-
+          {{ (((__influxdb_galaxy_rps.stdout | from_json).results[0].series[0]['values']
+              | selectattr(0, 'equalto', stats_longterm_retention.name)
+              | map(attribute=1) | list) + ['']) | first }}
+        __longterm_wanted: "{{ stats_longterm_retention.days * 24 }}h0m0s"
+      when: not ansible_check_mode
+    - name: InfluxDB | create the long-term retention policy
+      community.docker.docker_container_exec:
+        container: "{{ influxdb_container.name }}"
+        command: >-
+          influx -ssl -host "{{ influxdb.url }}"
+          -username "{{ influxdb_users.admin[0].username }}"
+          -password "{{ influxdb_users.admin[0].password }}"
+          -execute "CREATE RETENTION POLICY {{ stats_longterm_retention.name }} ON galaxy DURATION {{ stats_longterm_retention.days }}d REPLICATION 1"
+      no_log: true
+      when: not ansible_check_mode and __longterm_duration == ''
+    - name: InfluxDB | set the duration of the long-term retention policy
+      community.docker.docker_container_exec:
+        container: "{{ influxdb_container.name }}"
+        command: >-
+          influx -ssl -host "{{ influxdb.url }}"
+          -username "{{ influxdb_users.admin[0].username }}"
+          -password "{{ influxdb_users.admin[0].password }}"
+          -execute "ALTER RETENTION POLICY {{ stats_longterm_retention.name }} ON galaxy DURATION {{ stats_longterm_retention.days }}d"
+      no_log: true
+      when: not ansible_check_mode and __longterm_duration not in ['', __longterm_wanted]

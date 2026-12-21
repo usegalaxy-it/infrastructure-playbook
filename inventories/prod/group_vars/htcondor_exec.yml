@@ -30,3 +30,10 @@ galaxy_cvmfs_repos_enabled: config-repo
 # Sort the Stratum 1 servers of the config repo by distance (written to /etc/cvmfs/default.local)
 cvmfs_params:
   CVMFS_USE_GEOAPI: "yes"
+
+# Client cache on the 1 TB volume mounted on /var/lib/cvmfs (role default: 4000 MB, too small
+# for the Singularity images and the reference data). Only the exec nodes have this volume.
+cvmfs_quota_limit: 900000
+
+# Stats: InfluxDB on this network (same VM as 10.10.9.24, see group_vars/all/telegraf.yml)
+telegraf_influxdb_host: 10.10.10.26

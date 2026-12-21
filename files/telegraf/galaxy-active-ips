@@ -1,0 +1,62 @@
+#!/usr/bin/python3
+"""Distinct client IPs in the nginx access log of the last 10 minutes, as Influx line protocol.
+
+"polling": IPs that called /history/current_history_json, which an open Galaxy page polls
+every 3 seconds (the EU definition of active users), with two filters EU does not have:
+crawlers that run JavaScript (user agent with bot/crawler/spider) are left out, and so are
+IPs with fewer than MIN_CALLS calls (a page open for less than about 15 seconds).
+"any": IPs with any request, bots included.
+Only the two counts leave this script: no IP is stored. Users behind one NAT count once.
+Undercounts for 10 minutes after the nightly log rotation (only the new file is read).
+"""
+import os
+import re
+from collections import Counter
+from datetime import datetime, timedelta, timezone
+
+LOG = "/var/log/nginx/access.log"
+WINDOW = timedelta(minutes=10)
+POLL = "/history/current_history_json"
+MIN_CALLS = 5
+BOT = re.compile(r"bot|crawler|spider", re.IGNORECASE)
+
+
+def lines_backwards(path, block=65536):
+    with open(path, "rb") as f:
+        pos = f.seek(0, os.SEEK_END)
+        rest = b""
+        while pos > 0:
+            step = min(block, pos)
+            pos -= step
+            f.seek(pos)
+            parts = (f.read(step) + rest).split(b"\n")
+            rest = parts.pop(0)
+            yield from (p for p in reversed(parts) if p)
+        if rest:
+            yield rest
+
+
+def main():
+    cutoff = datetime.now(timezone.utc) - WINDOW
+    any_ips, poll_calls = set(), Counter()
+    for raw in lines_backwards(LOG):
+        line = raw.decode("utf-8", "replace")
+        try:
+            stamp = line.split("[", 1)[1].split("]", 1)[0]
+            when = datetime.strptime(stamp, "%d/%b/%Y:%H:%M:%S %z")
+        except (IndexError, ValueError):
+            continue
+        if when < cutoff:
+            break
+        ip = line.split(" ", 1)[0]
+        any_ips.add(ip)
+        if POLL in line:
+            fields = line.split('"')
+            agent = fields[5] if len(fields) > 5 else ""
+            if not BOT.search(agent):
+                poll_calls[ip] += 1
+    polling = sum(1 for calls in poll_calls.values() if calls >= MIN_CALLS)
+    print(f"galaxy_active_ips polling={polling}i,any={len(any_ips)}i")
+
+
+main()

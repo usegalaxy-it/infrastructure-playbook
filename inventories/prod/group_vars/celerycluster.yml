@@ -60,3 +60,7 @@ galaxy_cvmfs_repos_enabled: config-repo
 # Sort the Stratum 1 servers of the config repo by distance (written to /etc/cvmfs/default.local)
 cvmfs_params:
   CVMFS_USE_GEOAPI: "yes"
+
+# Telegraf: only service state (status database), no performance metrics
+telegraf_plugins_default:
+  - "{{ telegraf_systemd_units_plugin }}"

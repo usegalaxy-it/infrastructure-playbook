@@ -80,8 +80,11 @@ with `--force` (the copies vendored in `roles/` are replaced) and runs:
 ansible-playbook -i inventories/prod --vault-password-file "$VAULT_PASS" usegalaxy_it_prod.yml
 ```
 
-Settings that used to be passed with `--extra-vars` (`os_env_umask`, `__galaxy_dir_perms`) are in
-`inventories/prod/group_vars/usegalaxy_it.yml`, so a manual run behaves like a Jenkins build.
+No `--extra-vars` are needed: `os_env_umask: "022"`, previously passed on the command line, is in
+`inventories/prod/group_vars/usegalaxy_it.yml`, so a manual run behaves like a Jenkins build. The Galaxy directories
+(`/opt/galaxy`, `server`, `venv`, `config`, `mutable-*`) get mode `0750`, group `galaxy`: the `galaxyproject.galaxy`
+role computes `__galaxy_dir_perms` with `set_fact`, so it cannot be set in `group_vars`. nginx runs as `galaxy` and can
+read `/opt/galaxy/server`; other users need `sudo` to enter `/opt/galaxy`.
 
 ### Jenkins (`build.yml`)
 

@@ -42,6 +42,11 @@ au_random_sleep: 360
 sysctl_config:
   net.ipv6.conf.all.disable_ipv6: 0
 
+# devsec os_hardening: no password ageing (default 60 days). SSH uses keys only and the
+# password is used just for sudo: an expired password would stop sudo and the deploys.
+os_auth_pw_max_age: 99999
+os_auth_pw_min_age: 0
+
 # SSH
 
 # ALL hosts should have signed SSH keys.
@@ -64,27 +69,3 @@ ssh_use_pam: true
 sftp_enabled: true
 ssh_client_alive_interval: 600
 
-# Telegraf
-telegraf_agent_package_state: latest
-telegraf_agent_output:
-  - type: influxdb
-    config:
-      - urls = ["https://{{ influxdb.url }}:8086"]
-      - database = "galaxy"
-      - username = "{{ influxdb.node.username }}"
-      - password = "{{ influxdb.node.password }}"
-      - timeout = "10s"
-telegraf_plugins_default:
-  - plugin: cpu
-    config:
-      - percpu = true
-  - plugin: disk
-  - plugin: kernel
-  - plugin: processes
-  - plugin: diskio
-  - plugin: mem
-  - plugin: system
-  - plugin: swap
-  - plugin: nstat
-  - plugin: netstat
-  - plugin: chrony

@@ -109,3 +109,8 @@ redis_dbdir: /var/lib/redis
 redis_loglevel: "notice"
 redis_logfile: /var/log/redis/redis-server.log
 redis_conf_path: /etc/redis
+
+## Telegraf
+# Only service state (status database), no performance metrics
+telegraf_plugins_default:
+  - "{{ telegraf_systemd_units_plugin }}"

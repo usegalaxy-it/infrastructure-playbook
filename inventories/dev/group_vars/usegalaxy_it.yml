@@ -71,6 +71,7 @@ os_dependencies:
 # Galaxy monitoring
 monitor_condor: true
 monitor_condor_split_util: true
+monitor_condor_inventory_url: "file:///etc/condor-expected-hosts"
 
 # Certbot
 certbot_virtualenv_package_name: python3-virtualenv
@@ -194,7 +195,7 @@ gie_proxy_install_pgnative: "{{ (gie_proxy_install | bool) and (gie_proxy_setup_
 
 # gxadmin
 postgres_user: galaxy
-postgres_host: "{{ groups['database'][0] }}"
+postgres_host: "{{ _galaxy_db_host }}"
 postgres_port: 5432
 
 # Slurp script
@@ -448,6 +449,22 @@ fsm_tus_uploads_days: 7
 fsm_jwd_enable: false
 fsm_jwd_days: 31
 
+# Galaxy session cleanup (pdg.galaxy_session_cleanup, copied from usegalaxy.be into roles_dev,
+# TODO-049): every night deletes sessions unused for N days (anonymous and logged-in; a user's newest
+# session is kept) and replaces the IP address of sessions older than N days with "redacted".
+# Dry run on the Galaxy VM: sudo -u galaxy DRY_RUN=1 /usr/local/bin/galaxy-session-cleanup
+# _galaxy_db_host (the IP, in the vault): ~/.pgpass is written with it and libpq matches the host exactly
+galaxy_session_cleanup_pghost: "{{ _galaxy_db_host }}"
+galaxy_session_cleanup_pguser: "{{ postgres_user }}"
+galaxy_session_cleanup_pgdatabase: "{{ _galaxy_db_name }}"
+galaxy_session_cleanup_user: "{{ galaxy_user.name }}"
+galaxy_session_cleanup_anonymous_days: 14
+galaxy_session_cleanup_user_days: 90
+galaxy_session_cleanup_ip_days: 14
+# Our Galaxy has no galaxy_user_openid table (old OpenID support removed)
+galaxy_session_cleanup_openid_table: false
+galaxy_session_cleanup_cron_enabled: true
+
 # RabbitMQ
 # This is used internally. Use the private ip address!
 rabbitmq_url: "{{ hostvars[groups['rabbitmq'][0]]['ansible_host'] }}"
@@ -456,7 +473,24 @@ rabbitmq_url: "{{ hostvars[groups['rabbitmq'][0]]['ansible_host'] }}"
 redis_connection_string: "redis://:{{ redis_requirepass }}@{{ rabbitmq_url }}:6379/0"
 
 ## Telegraf
-telegraf_plugins_extra:
+telegraf_galaxy_inputs:
+  # Storage dashboard: files and size of tus/, and of the files fs-maintenance should have removed
+  # (8 days: fs-maintenance removes files older than 7 days once a night, so up to 7 days + 1 is normal)
+  tus_files:
+    plugin: "filecount"
+    config:
+      - directories = ["{{ tus_upload_store }}"]
+      - interval = "1h"
+    tags:
+      - files = "all"
+  tus_files_overdue:
+    plugin: "filecount"
+    config:
+      - directories = ["{{ tus_upload_store }}"]
+      - mtime = "192h"
+      - interval = "1h"
+    tags:
+      - files = "overdue"
   listen_galaxy_routes:
     plugin: "statsd"
     config:
@@ -465,3 +499,128 @@ telegraf_plugins_extra:
       - metric_separator = "."
       - allowed_pending_messages = 10000
       - percentile_limit = 100
+  gxadmin_queue:
+    plugin: "exec"
+    config:
+      - commands = [["/usr/bin/gxadmin", "iquery", "queue-overview", "--short-tool-id"]]
+      - environment = {{ telegraf_gxadmin_env | to_json }}
+      - data_format = "influx"
+      - interval = "1m"
+      - timeout = "50s"
+  # Storage dashboard: datasets per object store, from the database (sum of the dataset
+  # sizes, not purged). Measurement "disk-usage", tag object_store_id.
+  gxadmin_disk_usage:
+    plugin: "exec"
+    config:
+      - commands = [["/usr/bin/gxadmin", "iserver", "disk-usage"]]
+      - environment = {{ telegraf_gxadmin_env | to_json }}
+      - data_format = "influx"
+      - interval = "1h"
+      - timeout = "10m"
+  gxadmin_uploads:
+    plugin: "exec"
+    config:
+      - commands = [["/usr/bin/gxadmin", "iquery", "upload-gb-in-past-hour"]]
+      - environment = {{ telegraf_gxadmin_env | to_json }}
+      - data_format = "influx"
+      - interval = "1h"
+      - timeout = "5m"
+  galaxy_jobs_daily:
+    plugin: "postgresql_extensible"
+    config:
+      - address = "host={{ postgres_host }} port={{ postgres_port }} user={{ telegraf_db_user }} dbname={{ _galaxy_db_name }} passfile=/etc/telegraf/.pgpass sslmode=disable"
+      - interval = "1h"
+      - tagexclude = ["server", "db"]
+    queries:
+      jobs:
+        - measurement = "jobs.daily"
+        - tagvalue = "state,tool,destination_id"
+        - timestamp = "day"
+        - withdbname = false
+        - sqlquery = "SELECT COALESCE(state, 'unknown') AS state, COALESCE(substring(tool_id from '/repos/[^/]+/[^/]+/([^/]+)/'), tool_id) AS tool, COALESCE(destination_id, 'none') AS destination_id, count(*) AS count, date_trunc('day', create_time) AT TIME ZONE 'UTC' AS day FROM job WHERE create_time >= date_trunc('day', now() AT TIME ZONE 'UTC') - interval '2 days' GROUP BY 1, 2, 3, 5"
+  # Active users dashboard: distinct client IPs in the nginx log (last 10 minutes)
+  galaxy_active_ips:
+    plugin: "exec"
+    config:
+      - commands = [["sudo", "/usr/local/bin/galaxy-active-ips"]]
+      - data_format = "influx"
+      - interval = "1m"
+      - timeout = "30s"
+  # Active users dashboard: distinct users with running or queued jobs, with jobs created
+  # in the last 10 minutes, and registered users (not deleted)
+  galaxy_users:
+    plugin: "postgresql_extensible"
+    config:
+      - address = "host={{ postgres_host }} port={{ postgres_port }} user={{ telegraf_db_user }} dbname={{ _galaxy_db_name }} passfile=/etc/telegraf/.pgpass sslmode=disable"
+      - interval = "1m"
+      - tagexclude = ["server", "db"]
+    queries:
+      jobs:
+        - measurement = "galaxy_users"
+        - withdbname = false
+        - sqlquery = "SELECT count(DISTINCT user_id) FILTER (WHERE state = 'running') AS running, count(DISTINCT user_id) FILTER (WHERE state = 'queued') AS queued, count(DISTINCT user_id) FILTER (WHERE create_time > (now() AT TIME ZONE 'UTC') - interval '10 minutes') AS new_jobs_10m FROM job WHERE state IN ('running', 'queued') OR create_time > (now() AT TIME ZONE 'UTC') - interval '10 minutes'"
+      registered:
+        - measurement = "galaxy_users"
+        - withdbname = false
+        - sqlquery = "SELECT count(*) AS registered FROM galaxy_user WHERE NOT deleted"
+  monitor_condor_util_split:
+    plugin: "exec"
+    config:
+      - commands = [["sudo", "/usr/bin/monitor-condor-utilisation-split"]]
+      - data_format = "influx"
+      - interval = "1m"
+      - timeout = "10s"
+  monitor_condor_queue:
+    plugin: "exec"
+    config:
+      - commands = [["sudo", "/usr/bin/monitor-condor-queue"]]
+      - data_format = "influx"
+      - interval = "1m"
+      - timeout = "10s"
+  htcondor_nodes:
+    plugin: "exec"
+    config:
+      - commands = [["/usr/bin/condor_status", "-constraint", "SlotType == \"Partitionable\"", "-af:t", "Machine", "GalaxyGroup", "TotalSlotCpus", "Cpus", "TotalSlotMemory", "Memory", "NumDynamicSlots"]]
+      - data_format = "csv"
+      - csv_delimiter = "\t"
+      - csv_header_row_count = 0
+      - csv_column_names = ["node", "group", "cpus_total", "cpus_free", "memory_total_mb", "memory_free_mb", "jobs"]
+      - csv_column_types = ["string", "string", "int", "int", "int", "int", "int"]
+      - csv_tag_columns = ["node", "group"]
+      - name_override = "htcondor_node"
+      - interval = "1m"
+      - timeout = "10s"
+  # Disabled: condor_q -name needs a domain name for the pool (see to-do with Marco).
+  # Remove "state: absent" once DEFAULT_DOMAIN_NAME is set. TODO
+  monitor_condor_hosts:
+    state: absent
+    plugin: "exec"
+    config:
+      - commands = [["sudo", "/usr/bin/monitor-condor-hosts", "--schedd", "{{ ansible_facts['hostname'] }}"]]
+      - data_format = "influx"
+      - interval = "1m"
+      - timeout = "10s"
+
+# Inputs of the Galaxy VM plus the checks of the internal services (group_vars/all/telegraf.yml)
+telegraf_plugins_extra: "{{ telegraf_galaxy_inputs | combine(telegraf_service_checks) }}"
+
+# Environment for the gxadmin exec plugins: read-only PostgreSQL user
+# telegraf_db_user (created by database.yml, see group_vars/all/database.yml),
+# password in /etc/telegraf/.pgpass written by telegraf.yml
+telegraf_gxadmin_env:
+  - "PGHOST={{ postgres_host }}"
+  - "PGPORT={{ postgres_port }}"
+  - "PGUSER={{ telegraf_db_user }}"
+  - "PGDATABASE={{ _galaxy_db_name }}"
+  - "PGPASSFILE=/etc/telegraf/.pgpass"
+  - "GDPR_MODE=1"
+
+# Galaxy sessions: users must log in again this many days after logging in
+# (cron "Expire Galaxy sessions", gxadmin local sessions-expire). Keep Keycloak's
+# "SSO Session Max" of the realm at the same value, or users get back in
+# without a password through the still valid Keycloak session.
+galaxy_session_max_days: 30
+# Nightly cron of the limit: off, the cron is removed and only the commands are installed.
+# The first night it is on, every user who logged in more than galaxy_session_max_days ago is
+# logged out.
+galaxy_session_expire_cron_enabled: true

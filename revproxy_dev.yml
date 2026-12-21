@@ -1,5 +1,5 @@
 ---
-# Edge reverse proxy on the control node (floating IP).
+# Edge reverse proxy on the control node of dev (floating IP). Prod: revproxy_prod.yml (docs/revproxy_prod.md).
 # TCP passthrough only (nginx stream): TLS and certificates stay on the backends.
 # Works on both Debian/Ubuntu and RHEL/Alma.
 - name: Edge reverse proxy (TCP passthrough)

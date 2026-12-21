@@ -841,13 +841,11 @@ tools:
   toolshed.g2.bx.psu.edu/repos/iuc/abricate/abricate/.*:
     mem: 30.4
 
+  # No --dbmem: it loads the whole eggnog.db into RAM and the job was held by HTCondor
+  # for exceeding 24 GB (TEST-064). Same as the TPV shared database and usegalaxy.eu.
   toolshed.g2.bx.psu.edu/repos/galaxyp/eggnog_mapper/eggnog_mapper/.*:
     cores: 8
     mem: 24
-    env:
-      EGGNOG_DBMEM: "--dbmem"
-    params:
-      singularity_run_extra_arguments: "--env EGGNOG_DBMEM=--dbmem"
 
   toolshed.g2.bx.psu.edu/repos/iuc/bwa_mem2/bwa_mem2/.*:
     cores: 32

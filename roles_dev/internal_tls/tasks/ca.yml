@@ -1,6 +1,13 @@
 ---
-# Internal CA: created once, on the Ansible controller.
-# Idempotent: if ca.key and ca.crt already exist they are left untouched.
+# Internal CA on the Ansible controller.
+#
+# - If internal_ca_cert and internal_ca_key are defined (vault file
+#   inventories/<env>/group_vars/all/internal_ca.yml), they are written to
+#   internal_ca_dir: any controller with the vault password signs with the same CA.
+# - Otherwise the CA is created once in internal_ca_dir (idempotent: an existing
+#   ca.key/ca.crt is left untouched), e.g. to bootstrap a new environment.
+# - With internal_ca_vault_required: true the play fails instead of creating a new CA
+#   when the vault variables are missing.
 #
 # Used by:
 #   - tasks/main.yml of this role (before signing a certificate)
@@ -9,7 +16,16 @@
 #
 # Required variables:
 #   internal_ca_dir   CA directory on the Ansible controller
-#   internal_ca_cn    CA common name
+#   internal_ca_cn    CA common name (only to create a new CA)
+
+- name: Internal CA | must come from the vault in this environment
+  ansible.builtin.assert:
+    that: internal_ca_key is defined and internal_ca_cert is defined
+    fail_msg: >-
+      internal_ca_vault_required is true but the CA is not in the vault
+      (inventories/<env>/group_vars/all/internal_ca.yml): refusing to create a new one.
+  run_once: true
+  when: internal_ca_vault_required | default(false)
 
 - name: Internal CA | directory
   ansible.builtin.file:
@@ -20,6 +36,31 @@
   become: false
   run_once: true
 
+# ---------- CA from the vault ----------
+- name: Internal CA | certificate from the vault
+  ansible.builtin.copy:
+    content: "{{ internal_ca_cert }}"
+    dest: "{{ internal_ca_dir }}/ca.crt"
+    mode: "0644"
+  delegate_to: localhost
+  become: false
+  run_once: true
+  when: internal_ca_cert is defined
+
+- name: Internal CA | private key from the vault
+  ansible.builtin.copy:
+    content: "{{ internal_ca_key }}"
+    dest: "{{ internal_ca_dir }}/ca.key"
+    mode: "0600"
+  delegate_to: localhost
+  become: false
+  run_once: true
+  no_log: true
+  when: internal_ca_key is defined
+
+# ---------- CA created on the controller (no vault variables) ----------
+# Skipped when the CA comes from the vault: openssl_privatekey would regenerate
+# a key whose parameters differ from its defaults, overwriting the vault CA.
 - name: Internal CA | private key
   community.crypto.openssl_privatekey:
     path: "{{ internal_ca_dir }}/ca.key"
@@ -27,6 +68,7 @@
   delegate_to: localhost
   become: false
   run_once: true
+  when: internal_ca_key is not defined
 
 - name: Internal CA | CSR
   community.crypto.openssl_csr_pipe:
@@ -43,6 +85,7 @@
   run_once: true
   changed_when: false
   check_mode: false
+  when: internal_ca_key is not defined
 
 - name: Internal CA | self-signed certificate (10 years)
   community.crypto.x509_certificate:
@@ -55,3 +98,4 @@
   delegate_to: localhost
   become: false
   run_once: true
+  when: internal_ca_key is not defined

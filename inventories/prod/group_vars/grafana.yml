@@ -10,8 +10,14 @@ postgresql_objects_users:
 postgresql_objects_databases:
   - name: grafana
     owner: grafana
-# Listens on localhost only (role default): Grafana connects to 127.0.0.1
-# and the role already adds the local pg_hba entries.
+# Small local database: without this, the VM inherits postgresql_conf of the Galaxy
+# database (group_vars/all/database.yml: shared_buffers 36GB in prod, listen on '*').
+# Listens on localhost only: Grafana connects to 127.0.0.1 and the role already
+# adds the local pg_hba entries.
+postgresql_conf:
+  - listen_addresses: "'localhost'"
+  - max_connections: 100
+  - shared_buffers: '256MB'
 postgresql_pg_hba_conf: []
 
 # ---------- nginx ----------
@@ -36,6 +42,12 @@ nginx_conf_http:
 # ---------- Grafana (grafana.grafana role >= 6: everything goes in grafana_ini) ----------
 grafana_version: "13.3.2" ### version pinned 2026-11-26
 
+# Grafana organizations: the public one (anonymous viewers) and the internal one
+# (infrastructure dashboards and alerts, GitHub login only). No spaces in the
+# names: org_mapping entries are space separated.
+grafana_public_org: "UseGalaxy.it"
+grafana_internal_org: "UseGalaxy.it-Ops"
+
 grafana_ini:
   server:
     http_addr: 127.0.0.1    # reachable from nginx only
@@ -55,14 +67,24 @@ grafana_ini:
     name: grafana
     user: grafana
     password: "{{ grafana_secrets.db_password }}"
+  # Alert emails through the Gmail account Galaxy uses (smtp_username/smtp_password in
+  # secret_group_vars/all.yml). grafana.ini then holds secrets: no --diff on grafana.yml.
+  smtp:
+    enabled: true
+    host: smtp.gmail.com:587
+    startTLS_policy: MandatoryStartTLS
+    user: "{{ smtp_username }}"
+    password: "{{ smtp_password }}"
+    from_address: "{{ smtp_username }}"
+    from_name: "usegalaxy.it stats"
   users:
     allow_sign_up: false
     default_theme: light
   auth.anonymous:
     enabled: "{{ grafana_anonymous_enabled }}"
-    org_name: "UseGalaxy.it"
+    org_name: "{{ grafana_public_org }}"
     org_role: Viewer
-  auth.github:   # TODO: to be confirmed (GitHub, Keycloak or local users)
+  auth.github:
     enabled: true
     allow_sign_up: true
     client_id: "{{ grafana_secrets.github_client_id }}"
@@ -71,10 +93,22 @@ grafana_ini:
     auth_url: "https://github.com/login/oauth/authorize"
     token_url: "https://github.com/login/oauth/access_token"
     api_url: "https://api.github.com/user"
+    # only members of the usegalaxy-it GitHub organization can log in
     allowed_organizations: "usegalaxy-it"
-    role_attribute_path: "contains(groups[*], '@usegalaxy-it/admingrafana') && 'Admin' || 'Viewer'"
+    # GitHub logins in grafana_secrets.github_admins (vault) are Admin, every other
+    # member of the org is Editor. Do not write a role alone in quotes ("'Editor'"):
+    # grafana.ini drops the surrounding quotes and the expression silently resolves
+    # to no role (Viewer).
+    role_attribute_path: >-
+      contains(['{{ grafana_secrets.github_admins | join("', '") }}'], login) && 'Admin' || 'Editor'
+    org_mapping: "*:{{ grafana_public_org }}:Editor *:{{ grafana_internal_org }}:Editor"
+    # refuse the login instead of falling back to Viewer if no role is found
+    role_attribute_strict: true
   panels:
     disable_sanitize_html: true
+  dashboards:
+    # Home page: the public "Galaxy" dashboard, copied there by the grafana.grafana role
+    default_home_dashboard_path: /var/lib/grafana/dashboards/galaxy.json
   unified_alerting:
     enabled: true
     execute_alerts: true
@@ -86,6 +120,8 @@ grafana_plugins: []
 
 # Dashboards as code: the .json files in this repo directory are provisioned
 grafana_dashboards_dir: "{{ playbook_dir }}/files/grafana/dashboards"
+# Remove from Grafana the dashboards that are no longer in the repo
+grafana_provisioning_synced: true
 
 # Datasources (provisioning). The uids are fixed: dashboards look datasources up by uid.
 # The internal CA is in the VM trust store (trust_ca.yml), so no tlsCACert is needed.
@@ -138,33 +174,98 @@ grafana_datasources:
     jsonData: {dbName: notifications, httpMode: GET}
     secureJsonData: {password: "{{ influxdb.grafana.password }}"}
 
+# Datasources of the internal org (grafana_internal_org), written by the
+# post_tasks of grafana.yml once the org exists. They use the InfluxDB user
+# grafana_internal, the only one that can read the "status" database.
+grafana_internal_datasources:
+  - name: Status
+    uid: status
+    type: influxdb
+    access: proxy
+    url: "{{ _influx_url }}"
+    user: "{{ influxdb.grafana_internal.username }}"
+    editable: false
+    isDefault: true
+    jsonData: {dbName: status, httpMode: GET}
+    secureJsonData: {password: "{{ influxdb.grafana_internal.password }}"}
+  - name: Galaxy
+    uid: P9B81C0353945995B
+    type: influxdb
+    access: proxy
+    url: "{{ _influx_url }}"
+    user: "{{ influxdb.grafana_internal.username }}"
+    editable: false
+    jsonData: {dbName: galaxy, httpMode: GET}
+    secureJsonData: {password: "{{ influxdb.grafana_internal.password }}"}
+  - name: InfluxDB - internal
+    uid: P97EDD1499B7D2981
+    type: influxdb
+    access: proxy
+    url: "{{ _influx_url }}"
+    user: "{{ influxdb.grafana_internal.username }}"
+    editable: false
+    jsonData: {dbName: _internal, httpMode: GET}
+    secureJsonData: {password: "{{ influxdb.grafana_internal.password }}"}
+  - name: Galaxy Historical
+    uid: PEBD82B4560F292BD
+    type: influxdb
+    access: proxy
+    url: "{{ _influx_url }}"
+    user: "{{ influxdb.grafana_internal.username }}"
+    editable: false
+    jsonData: {dbName: galaxy_stats, httpMode: GET}
+    secureJsonData: {password: "{{ influxdb.grafana_internal.password }}"}
+
+# Alerting of the internal org (roles_dev/grafana_orgs): rules in files/grafana/alerting/rules.yml,
+# notifications to Telegram (bot token and chat id in the stats secrets file) and, when
+# grafana_secrets.alert_emails (vault, list) is not empty, by email to those addresses.
+grafana_alert_emails: "{{ grafana_secrets.alert_emails | default([]) }}"
+_grafana_telegram_receiver:
+  uid: telegram-prod
+  type: telegram
+  settings:
+    bottoken: "{{ grafana_secrets.telegram_bot_token }}"
+    chatid: "{{ grafana_secrets.telegram_chat_id }}"
+    parse_mode: HTML
+    disable_web_page_preview: true
+    # Go template from files/grafana/alerting/telegram.tmpl; !unsafe: not Jinja
+    message: !unsafe '{{ template "usit.telegram.message" . }}'
+_grafana_email_receivers: >-
+  {{ [{'uid': 'email-prod', 'type': 'email',
+      'settings': {'addresses': grafana_alert_emails | join(';'), 'singleEmail': true}}]
+     if grafana_alert_emails | length > 0 else [] }}
+grafana_orgs_internal_alerting:
+  contactPoints:
+    # name kept from when it only held Telegram: renaming it would clash with the
+    # provisioned receiver uid of the old contact point
+    - name: telegram
+      receivers: "{{ [_grafana_telegram_receiver] + _grafana_email_receivers }}"
+  policies:
+    - receiver: telegram
+      group_by: [grafana_folder, alertname]
+
 # ---------- prod only ----------
-grafana_public_name: "stats.usegalaxy.it"   # TODO: final name
+grafana_public_name: "stats.usegalaxy.it"
 grafana_root_url: "https://{{ grafana_public_name }}/"
+# Keep the VM name given by the CNR (os_setup would set inventory_hostname)
+grafana_vm_hostname: vm-usegalaxy-grafana.usegalaxy.lan
 grafana_anonymous_enabled: true
 
-# Public certificate
-nginx_ssl_role: usegalaxy-eu.certbot
-certbot_admin_email: usegalaxy.it@gmail.com
-certbot_agree_tos: --agree-tos
-certbot_auth_method: --webroot
-certbot_well_known_root: /srv/nginx/_well-known_root
-certbot_auto_renew: true
-certbot_auto_renew_user: root
-certbot_auto_renew_hour: "{{ 23 | random(seed=inventory_hostname) }}"
-certbot_auto_renew_minute: "{{ 59 | random(seed=inventory_hostname) }}"
-certbot_domains:
-  - "{{ grafana_public_name }}"
-certbot_environment: production
-certbot_install_method: virtualenv
-certbot_virtualenv_package_name: python3-virtualenv
-certbot_virtualenv_command: virtualenv
-certbot_share_key_users:
+# Behind the reverse proxy (10.10.9.26, public IP and certificate), which reaches Grafana on 443
+# (template default; 3443 is only the port of the control node proxy in dev).
+# Certificate signed by the internal CA: the proxy must trust it (or not verify it).
+nginx_ssl_role: internal_tls
+internal_tls_sans:
+  - "DNS:{{ inventory_hostname }}"
+  - "IP:{{ ansible_host }}"
+internal_tls_key_users:
   - nginx
-certbot_post_renewal: |
-  systemctl restart nginx || true
-
 # The role uses these variables directly in 'when' with an empty-string default,
 # and ansible-core >= 2.19 rejects non-boolean conditionals. We do not use RHSM.
 grafana_rhsm_subscription: false
 grafana_rhsm_repo: false
+
+
+# This VM checks Galaxy over HTTP; the internal services are checked from the Galaxy VM
+# (group_vars/all/telegraf.yml).
+telegraf_plugins_extra: "{{ telegraf_galaxy_http_check }}"
