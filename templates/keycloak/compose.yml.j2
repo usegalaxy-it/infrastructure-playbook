@@ -45,8 +45,9 @@ services:
     image: {{ keycloak_nginx_image | default('nginx:stable-alpine') }}
     container_name: nginx_proxy
     restart: unless-stopped
+    # Only 443: port 80 stays closed on this VM, certbot opens it by itself (standalone)
+    # for the few seconds of a renewal
     ports:
-      - "80:80"
       - "443:443"
     volumes:
       - {{ data_dir }}/nginx/sites-available/keycloak-ssl:/etc/nginx/conf.d/keycloak.conf:ro

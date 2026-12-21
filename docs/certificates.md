@@ -19,6 +19,11 @@ Jenkins (`jenkins/Jenkinsfile.certs.<env>`, 04:00):
    (`crontab -l | grep certbot`): some VMs have it in a virtualenv
    (`/opt/certbot/bin/certbot`), not in the `PATH`.
 
+Keycloak (`auth`) keeps port 80 closed: the `nginx_proxy` container publishes only
+443, and certbot renews in standalone mode, opening port 80 itself only while Let's
+Encrypt checks it. After a renewal, `/etc/letsencrypt/renewal-hooks/post/ansible.sh`
+(`certbot_post_renewal` in `keycloak_prod.yml`) reloads nginx in the container.
+
 ```
 ansible-playbook -i inventories/<env> certificates.yml               # renew and check
 ansible-playbook -i inventories/<env> certificates.yml --tags check  # only the check
