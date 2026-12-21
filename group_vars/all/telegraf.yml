@@ -38,6 +38,8 @@ _telegraf_longterm_measurements:
   - cluster.queue            # HTCondor jobs per state
   - htcondor_node            # per node: CPUs, memory, jobs
   - disk-usage               # datasets per object store (gxadmin iserver disk-usage)
+  - galaxy_users             # users with running/queued/new jobs, registered users
+  - galaxy_active_ips        # distinct IPs with Galaxy open / any request (nginx log)
 
 telegraf_agent_output:
   - type: influxdb

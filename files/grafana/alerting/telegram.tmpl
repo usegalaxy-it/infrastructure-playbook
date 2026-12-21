@@ -4,6 +4,7 @@
   (same rule): firing first, one line per alert with its summary, then resolved,
   one line per alert with what it was about (service, unit, path, host).
   Grafana's own errors (query failed, no data) are said in plain words.
+  usit.email.subject is the subject of the alert e-mails (the body is Grafana's).
 */}}
 
 {{ define "usit.title" -}}
@@ -20,10 +21,13 @@
 {{- end }}
 
 {{ define "usit.where" -}}
+{{ if or .service .name .path -}}
 {{ with .service }}{{ . | html }}{{ end }}
 {{- with .name }}{{ . | html }}{{ end }}
 {{- with .path }}{{ . | html }}{{ end }}
 {{- with .host }} on {{ . | html }}{{ end }}
+{{- else }}{{ with .host }}{{ . | html }}{{ end }}
+{{- end }}
 {{- end }}
 
 {{ define "usit.telegram.message" -}}
@@ -39,5 +43,15 @@
 {{ end }}✅ <b>{{ template "usit.title" .CommonLabels }}</b> — resolved
 {{ range .Alerts.Resolved }}{{ if or .Labels.service .Labels.name .Labels.host .Labels.path }}• {{ template "usit.where" .Labels }}
 {{ end }}{{ end }}
+{{- end }}
+{{- end }}
+
+{{ define "usit.email.subject" -}}
+{{ if .Alerts.Firing -}}
+🔴 {{ template "usit.title" .CommonLabels }}
+{{- with (index .Alerts.Firing 0).Annotations.summary }}: {{ . }}{{ end }}
+{{- if gt (len .Alerts.Firing) 1 }} ({{ len .Alerts.Firing }} alerts){{ end }}
+{{- else -}}
+✅ {{ template "usit.title" .CommonLabels }} resolved
 {{- end }}
 {{- end }}

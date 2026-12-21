@@ -456,6 +456,55 @@ the same between dev and prod.
   playbook has `usegalaxy-eu.galaxy-slurp` commented out, with its variables
   already set.
 
+## Adding a metric and a dashboard
+
+From the data to the panel, dev first, then prod with the same commands from the
+prod control node.
+
+1. **Collect it with Telegraf.** Prefer a built-in input plugin. Inputs for every
+   VM go in `group_vars/all/telegraf.yml`; inputs for one group go in
+   `telegraf_plugins_extra` of `inventories/<env>/group_vars/<group>.yml` (on the
+   Galaxy VM: the `telegraf_galaxy_inputs` dict). Same entry in dev and prod.
+   - Database queries: `postgresql_extensible` with `queries`, as `galaxy_users`.
+     Add `tagexclude = ["server", "db"]` (the connection string as a tag splits
+     the series when the address changes). The `telegraf` DB user only reads what
+     `database.yml` grants: new grants there, with the `db_users` tag, then
+     `database.yml --tags db_users`.
+   - A script only if no plugin fits: `exec`, printing Influx line protocol, as
+     `files/telegraf/galaxy-active-ips`. If it reads root-only files: root-owned
+     script without arguments, and a sudoers rule for that one command.
+2. **Check it on the VM** after `telegraf.yml --limit <group>`:
+   `telegraf --config /etc/telegraf/telegraf.conf --config-directory /etc/telegraf/telegraf.d --test --input-filter <plugin>`
+   prints the points and writes nothing. No output and no error: look at the
+   generated `telegraf.d/<name>.conf` (a role older than `requirements.yaml`
+   drops `queries`).
+3. **Retention.** Everything goes to the 14-day default policy of `galaxy`. To
+   keep a measurement one year, add it to `_telegraf_longterm_measurements`;
+   panels then read `FROM "longterm"."<measurement>"`. Data written before stays
+   in the default policy.
+4. **Build the panel in the dev Grafana**, in the org where it will live (public:
+   anyone can query the whole datasource, so nothing that must stay internal).
+   Raw InfluxQL with `$timeFilter`. A stat panel showing the last value also needs
+   `AND time > now() - 5m`, or it keeps showing an old value when the data stops.
+   A variable listing hosts: `SHOW TAG VALUES WITH KEY = "host" WHERE "host" =~ /.+/`.
+   The WHERE that matches every host is on purpose: without a WHERE, InfluxDB reads
+   the list of tag values of its index, which keeps the values of dropped series
+   (old host names after `DROP SERIES`); with it, only hosts that still have series.
+   Filter by name with a pattern that matches dev and prod (exec nodes: `/condor-exec/`).
+5. **Save it in the repo.** Dashboard settings → JSON Model, copy it to
+   `files/grafana/dashboards/` (public) or `files/grafana/dashboards-internal/`
+   (internal). Not "Export for sharing externally": it replaces the datasource
+   uids with placeholders. Give the dashboard its own `uid`.
+6. **Deploy Grafana**: `grafana.yml --limit grafana --skip-tags hardening`, with
+   `ANSIBLE_ALLOW_BROKEN_CONDITIONALS=True` if a dashboard file was removed or
+   renamed. Dashboards are provisioned with `allowUiUpdates: false`: changes made
+   in the UI cannot be saved, the JSON in the repo is the source.
+7. **Alert, if needed**: a rule in `files/grafana/alerting/rules.yml` (start from
+   an existing one), deployed by the same `grafana.yml` run.
+
+Never `--diff` on `telegraf.yml` or `grafana.yml`: it prints the InfluxDB, SMTP
+and GitHub secrets.
+
 ## Pre-prod checklist
 
 - [x] InfluxDB VM (10.10.9.24 and 10.10.10.26), data storage on `/data`

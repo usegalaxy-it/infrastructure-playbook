@@ -1,10 +1,4 @@
 ---
-# Welcome page
-# Temporary: new home page under test, served from the INFN Bari host until it is
-# published on galaxyproject.org (issue #66). Overrides group_vars/all/all.yml for prod only.
-# Remove this override to go back to https://galaxyproject.org/bare/it/usegalaxy/main/
-galaxy_default_welcome: "https://212.189.205.249.cloud.ba.infn.it/bare/it/usegalaxy/main/"
-
 # Docker
 docker_users:
   - galaxy
@@ -495,6 +489,22 @@ fsm_tus_uploads_days: 7
 fsm_jwd_enable: false
 fsm_jwd_days: 31
 
+# Galaxy session cleanup (pdg.galaxy_session_cleanup, copied from usegalaxy.be into roles_dev,
+# TODO-049): every night deletes sessions unused for N days (anonymous and logged-in; a user's newest
+# session is kept) and replaces the IP address of sessions older than N days with "redacted".
+# Dry run on the Galaxy VM: sudo -u galaxy DRY_RUN=1 /usr/local/bin/galaxy-session-cleanup
+# _galaxy_db_host (the IP, in the vault): ~/.pgpass is written with it and libpq matches the host exactly
+galaxy_session_cleanup_pghost: "{{ _galaxy_db_host }}"
+galaxy_session_cleanup_pguser: "{{ postgres_user }}"
+galaxy_session_cleanup_pgdatabase: "{{ _galaxy_db_name }}"
+galaxy_session_cleanup_user: "{{ galaxy_user.name }}"
+galaxy_session_cleanup_anonymous_days: 14
+galaxy_session_cleanup_user_days: 90
+galaxy_session_cleanup_ip_days: 14
+# Our Galaxy has no galaxy_user_openid table (old OpenID support removed)
+galaxy_session_cleanup_openid_table: false
+galaxy_session_cleanup_cron_enabled: false  # turn on after a few nights in dev
+
 # RabbitMQ
 # This is used internally. Use the private ip address!
 rabbitmq_url: "{{ hostvars[groups['rabbitmq'][0]]['ansible_host'] }}"
@@ -661,3 +671,13 @@ telegraf_gxadmin_env:
   - "PGDATABASE={{ _galaxy_db_name }}"
   - "PGPASSFILE=/etc/telegraf/.pgpass"
   - "GDPR_MODE=1"
+
+# Galaxy sessions: users must log in again this many days after logging in
+# (cron "Expire Galaxy sessions", gxadmin local sessions-expire). Keep Keycloak's
+# "SSO Session Max" of the realm at the same value, or users get back in
+# without a password through the still valid Keycloak session.
+galaxy_session_max_days: 30
+# Nightly cron of the limit: off, the cron is removed and only the commands are installed.
+# The first night it is on, every user who logged in more than galaxy_session_max_days ago is
+# logged out.
+galaxy_session_expire_cron_enabled: false  # turn on after aligning the SSO Session Max of the Keycloak realm
