@@ -470,3 +470,68 @@ groups:
       summary: '{{ $values.B.Value }} uploads in tus/ older than 8 days'
       description: 'fs-maintenance should remove them after 7 days (tmpwatch at 01:15): check with journalctl -t fsm-uploads on the Galaxy VM.'
   folder: Alerts
+- name: certificates
+  interval: 10m
+  rules:
+  - uid: usit-cert-expiring
+    title: Certificate expiring
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 3600
+        to: 0
+      datasourceUid: status
+      model:
+        intervalMs: 1000
+        maxDataPoints: 43200
+        query: SELECT min("expiry") / 86400 FROM "x509_cert" WHERE ("san" =~ /.+/ OR "service" = 'internal-ca') AND $timeFilter GROUP BY "service"
+        rawQuery: true
+        refId: A
+        resultFormat: time_series
+    - refId: B
+      queryType: expression
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: A
+        reducer: last
+        refId: B
+        type: reduce
+    - refId: C
+      queryType: expression
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: B
+        refId: C
+        type: threshold
+        conditions:
+        - evaluator:
+            params:
+            - 14
+            type: lt
+    # Only the service's certificate: the leaf has a SAN, the intermediates and the CA sent in
+    # the chain do not (Telegraf 1.41 tags every non-self-signed one type=leaf). min(): a
+    # service sends several certificates at the same time, last() would pick any of them.
+    # NoData only when no certificate at all is read (Telegraf on the Galaxy VM down: "Host
+    # not reporting" fires too). A single service that stops answering in TLS just leaves
+    # an old "Checked" time in the Certificates dashboard; its service check (if any) fires.
+    noDataState: Alerting
+    execErrState: Error
+    for: 0s
+    isPaused: false
+    annotations:
+      summary: 'Certificate of {{ $labels.service }} expires in {{ printf "%.0f" $values.B.Value }} days'
+      description: "Let's Encrypt ones renew by themselves 30 days before expiry, internal ones 60 days before (Jenkins certificates job): this one did not. On its VM, as root: certbot renew --dry-run (certbot of root's crontab), or certificates.yml --tags renew for the internal CA. See docs/certificates.md."
+  folder: Alerts

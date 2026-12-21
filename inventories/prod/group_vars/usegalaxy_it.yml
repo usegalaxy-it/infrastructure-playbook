@@ -631,8 +631,23 @@ telegraf_galaxy_inputs:
       - interval = "1m"
       - timeout = "10s"
 
-# Inputs of the Galaxy VM plus the checks of the internal services (group_vars/all/telegraf.yml)
-telegraf_plugins_extra: "{{ telegraf_galaxy_inputs | combine(telegraf_service_checks) }}"
+# Certificates read by Telegraf from this VM (telegraf_cert_checks in
+# group_vars/all/telegraf.yml builds one input per line): internal address, public name.
+telegraf_cert_targets:
+  # Let's Encrypt
+  - {service: "{{ galaxy_public_hostname }}", source: "tcp://127.0.0.1:443", name: "{{ galaxy_public_hostname }}"}
+  - {service: "{{ hostvars[groups['keycloak'][0]].dns_name }}", source: "tcp://{{ hostvars[groups['keycloak'][0]].ansible_host }}:443", name: "{{ hostvars[groups['keycloak'][0]].dns_name }}"}
+  - {service: "{{ hostvars[groups['rabbitmq'][0]].dns_name }}", source: "tcp://{{ hostvars[groups['rabbitmq'][0]].ansible_host }}:5671", name: "{{ hostvars[groups['rabbitmq'][0]].dns_name }}"}  # for the remote Pulsar
+  - {service: stats.usegalaxy.it, source: "tcp://{{ hostvars[groups['revproxy'][0]].ansible_host }}:443", name: stats.usegalaxy.it}   # reverse proxy,
+  - {service: build.usegalaxy.it, source: "tcp://{{ hostvars[groups['revproxy'][0]].ansible_host }}:443", name: build.usegalaxy.it}   # one certificate
+  - {service: monitor.usegalaxy.it, source: "tcp://{{ hostvars[groups['revproxy'][0]].ansible_host }}:443", name: monitor.usegalaxy.it}  # per name
+  # Internal CA
+  - {service: grafana, source: "tcp://{{ hostvars[groups['grafana'][0]].ansible_host }}:443"}
+  - {service: influxdb, source: "tcp://{{ hostvars[groups['influxdb'][0]].ansible_host }}:8086"}
+  - {service: internal-ca, source: /etc/pki/ca-trust/source/anchors/usegalaxy-internal-ca.crt}
+
+# Inputs of the Galaxy VM, checks of the internal services and certificates (group_vars/all/telegraf.yml)
+telegraf_plugins_extra: "{{ telegraf_galaxy_inputs | combine(telegraf_service_checks, telegraf_cert_checks) }}"
 
 # Environment for the gxadmin exec plugins: read-only PostgreSQL user
 # telegraf_db_user (created by database.yml, see group_vars/all/database.yml),

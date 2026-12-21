@@ -1,0 +1,259 @@
+{
+  "uid": "usegalaxy-it-certificates",
+  "title": "Certificates",
+  "description": "Expiry of the TLS certificates of usegalaxy.it (status database, internal org only). Alert 'Certificate expiring' under 14 days.",
+  "tags": [
+    "status",
+    "internal",
+    "certificates"
+  ],
+  "timezone": "browser",
+  "editable": true,
+  "graphTooltip": 1,
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "refresh": "10m",
+  "schemaVersion": 39,
+  "annotations": {
+    "list": []
+  },
+  "templating": {
+    "list": []
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "table",
+      "title": "Certificates",
+      "description": "Certificate served by each service (TLS connection from the Galaxy VM, with the public name), plus the internal CA file. Only the service's own certificate (the one with a SAN), not the intermediates of the chain. Checked every 10 minutes. 'Checked' older than 10-20 minutes: the service did not answer in TLS (see the Telegraf log on the Galaxy VM). Let's Encrypt ones renew 30 days before expiry, internal ones 60 days before (Jenkins certificates job).",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "status"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 12
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "status"
+          },
+          "rawQuery": true,
+          "query": "SELECT last(\"expiry\") / 86400 AS \"days\", last(\"enddate\") * 1000 AS \"expires\" FROM \"x509_cert\" WHERE (\"san\" =~ /.+/ OR \"service\" = 'internal-ca') AND $timeFilter GROUP BY \"service\", \"common_name\", \"issuer_common_name\"",
+          "resultFormat": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {},
+            "indexByName": {
+              "service": 0,
+              "common_name": 1,
+              "issuer_common_name": 2,
+              "expires": 3,
+              "days": 4,
+              "Time": 5
+            },
+            "renameByName": {
+              "service": "Service",
+              "common_name": "Certificate",
+              "issuer_common_name": "Issuer",
+              "expires": "Expires",
+              "days": "Days left",
+              "Time": "Checked"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Days left"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 14
+                    },
+                    {
+                      "color": "green",
+                      "value": 30
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Expires"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsIsoNoDateIfToday"
+              },
+              {
+                "id": "custom.width",
+                "value": 180
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Checked"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeFromNow"
+              },
+              {
+                "id": "custom.width",
+                "value": 150
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "Days left",
+            "desc": false
+          }
+        ],
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Days left",
+      "description": "Days to expiry over time, only the last 90 days before expiry (the internal CA and the 2-year internal certificates stay above the top until then). A line drops by one a day and jumps back up at each renewal: Let's Encrypt renews at 30 days, so a line that keeps falling under 30 means the renewal is failing.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "status"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 24,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "status"
+          },
+          "rawQuery": true,
+          "query": "SELECT min(\"expiry\") / 86400 FROM \"x509_cert\" WHERE (\"san\" =~ /.+/ OR \"service\" = 'internal-ca') AND $timeFilter GROUP BY time($__interval), \"service\" fill(null)",
+          "resultFormat": "time_series",
+          "alias": "$tag_service"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "d",
+          "decimals": 0,
+          "min": 0,
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "spanNulls": true,
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 14
+              },
+              {
+                "color": "transparent",
+                "value": 30
+              }
+            ]
+          },
+          "max": 90
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "right"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    }
+  ]
+}
