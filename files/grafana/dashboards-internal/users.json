@@ -26,7 +26,7 @@
       "id": 1,
       "type": "stat",
       "title": "IPs with Galaxy open",
-      "description": "Distinct client IPs with a Galaxy page open in the last 10 minutes: at least 5 calls to /history/current_history_json, which an open page polls every 3 seconds. Crawlers (user agent with bot/crawler/spider) are left out. EU counts every IP that made the call, bots included. Users behind one NAT (a university, an office) count once.",
+      "description": "Distinct client IPs with a Galaxy page open in the last 10 minutes: at least 5 calls to /history/current_history_json, which an open page polls every 3 seconds. Crawlers (user agent with bot/crawler/spider) are left out. EU counts every IP that made the call, bots included. Users behind one NAT (a university, an office) count once. Last value of the last 5 minutes: No data if the collection stopped.",
       "datasource": {
         "type": "influxdb",
         "uid": "P9B81C0353945995B"
@@ -45,7 +45,7 @@
             "uid": "P9B81C0353945995B"
           },
           "rawQuery": true,
-          "query": "SELECT last(\"polling\") FROM \"galaxy_active_ips\" WHERE $timeFilter",
+          "query": "SELECT last(\"polling\") FROM \"longterm\".\"galaxy_active_ips\" WHERE $timeFilter AND time > now() - 5m",
           "resultFormat": "time_series"
         }
       ],
@@ -79,7 +79,7 @@
       "id": 2,
       "type": "stat",
       "title": "Users with running jobs",
-      "description": "Distinct users with at least one job in state running, from the job table.",
+      "description": "Distinct users with at least one job in state running, from the job table. Last value of the last 5 minutes: No data if the collection stopped.",
       "datasource": {
         "type": "influxdb",
         "uid": "P9B81C0353945995B"
@@ -98,7 +98,7 @@
             "uid": "P9B81C0353945995B"
           },
           "rawQuery": true,
-          "query": "SELECT last(\"running\") FROM \"galaxy_users\" WHERE $timeFilter",
+          "query": "SELECT last(\"running\") FROM \"longterm\".\"galaxy_users\" WHERE $timeFilter AND time > now() - 5m",
           "resultFormat": "time_series"
         }
       ],
@@ -132,7 +132,7 @@
       "id": 3,
       "type": "stat",
       "title": "Users with queued jobs",
-      "description": "Distinct users with at least one job in state queued, from the job table.",
+      "description": "Distinct users with at least one job in state queued, from the job table. Last value of the last 5 minutes: No data if the collection stopped.",
       "datasource": {
         "type": "influxdb",
         "uid": "P9B81C0353945995B"
@@ -151,7 +151,7 @@
             "uid": "P9B81C0353945995B"
           },
           "rawQuery": true,
-          "query": "SELECT last(\"queued\") FROM \"galaxy_users\" WHERE $timeFilter",
+          "query": "SELECT last(\"queued\") FROM \"longterm\".\"galaxy_users\" WHERE $timeFilter AND time > now() - 5m",
           "resultFormat": "time_series"
         }
       ],
@@ -185,7 +185,7 @@
       "id": 4,
       "type": "stat",
       "title": "Registered users",
-      "description": "Accounts not deleted, from the galaxy_user table.",
+      "description": "Accounts not deleted, from the galaxy_user table. Last value of the last 5 minutes: No data if the collection stopped.",
       "datasource": {
         "type": "influxdb",
         "uid": "P9B81C0353945995B"
@@ -204,7 +204,7 @@
             "uid": "P9B81C0353945995B"
           },
           "rawQuery": true,
-          "query": "SELECT last(\"registered\") FROM \"galaxy_users\" WHERE $timeFilter",
+          "query": "SELECT last(\"registered\") FROM \"longterm\".\"galaxy_users\" WHERE $timeFilter AND time > now() - 5m",
           "resultFormat": "time_series"
         }
       ],
@@ -238,7 +238,7 @@
       "id": 5,
       "type": "timeseries",
       "title": "Active users, by method",
-      "description": "No method counts people exactly, so they are shown side by side. IPs with Galaxy open: distinct IPs polling the history at least 5 times in the last 10 minutes, crawlers left out; one IP for users behind a NAT. IPs with any request: same, any request, bots and API clients included. Users who created jobs: distinct users with a job created in the last 10 minutes; misses users who only browse. Users with running jobs: distinct users with a job in state running. Galaxy's SSE connection counts are not available: SSE is off. Kept 14 days (oneweek policy).",
+      "description": "No method counts people exactly, so they are shown side by side. IPs with Galaxy open: distinct IPs polling the history at least 5 times in the last 10 minutes, crawlers left out; one IP for users behind a NAT. IPs with any request: same, any request, bots and API clients included; split into IPs of people (at least one request from a non-crawler user agent) and IPs of crawlers (user agent with bot/crawler/spider): the noise. Users who created jobs: distinct users with a job created in the last 10 minutes; misses users who only browse. Users with running jobs: distinct users with a job in state running. Galaxy's SSE connection counts are not available: SSE is off. Kept 365 days (longterm policy).",
       "datasource": {
         "type": "influxdb",
         "uid": "P9B81C0353945995B"
@@ -257,7 +257,7 @@
             "uid": "P9B81C0353945995B"
           },
           "rawQuery": true,
-          "query": "SELECT mean(\"polling\") FROM \"galaxy_active_ips\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT mean(\"polling\") FROM \"longterm\".\"galaxy_active_ips\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
           "resultFormat": "time_series",
           "alias": "IPs with Galaxy open"
         },
@@ -268,9 +268,31 @@
             "uid": "P9B81C0353945995B"
           },
           "rawQuery": true,
-          "query": "SELECT mean(\"any\") FROM \"galaxy_active_ips\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT mean(\"any\") FROM \"longterm\".\"galaxy_active_ips\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
           "resultFormat": "time_series",
           "alias": "IPs with any request"
+        },
+        {
+          "refId": "F",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P9B81C0353945995B"
+          },
+          "rawQuery": true,
+          "query": "SELECT mean(\"humans\") FROM \"longterm\".\"galaxy_active_ips\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "resultFormat": "time_series",
+          "alias": "IPs of people (non-crawler requests)"
+        },
+        {
+          "refId": "G",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P9B81C0353945995B"
+          },
+          "rawQuery": true,
+          "query": "SELECT mean(\"bots\") FROM \"longterm\".\"galaxy_active_ips\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "resultFormat": "time_series",
+          "alias": "IPs of crawlers"
         },
         {
           "refId": "C",
@@ -279,7 +301,7 @@
             "uid": "P9B81C0353945995B"
           },
           "rawQuery": true,
-          "query": "SELECT mean(\"new_jobs_10m\") FROM \"galaxy_users\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT mean(\"new_jobs_10m\") FROM \"longterm\".\"galaxy_users\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
           "resultFormat": "time_series",
           "alias": "Users who created jobs (10 min)"
         },
@@ -290,7 +312,7 @@
             "uid": "P9B81C0353945995B"
           },
           "rawQuery": true,
-          "query": "SELECT mean(\"running\") FROM \"galaxy_users\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT mean(\"running\") FROM \"longterm\".\"galaxy_users\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
           "resultFormat": "time_series",
           "alias": "Users with running jobs"
         },
@@ -301,7 +323,7 @@
             "uid": "P9B81C0353945995B"
           },
           "rawQuery": true,
-          "query": "SELECT mean(\"queued\") FROM \"galaxy_users\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT mean(\"queued\") FROM \"longterm\".\"galaxy_users\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
           "resultFormat": "time_series",
           "alias": "Users with queued jobs"
         }
@@ -338,7 +360,7 @@
       "id": 6,
       "type": "timeseries",
       "title": "Registered users over time",
-      "description": "Accounts not deleted. Kept 14 days (oneweek policy).",
+      "description": "Accounts not deleted. Always the last year, whatever the time range of the dashboard (kept 365 days, longterm policy).",
       "datasource": {
         "type": "influxdb",
         "uid": "P9B81C0353945995B"
@@ -357,7 +379,7 @@
             "uid": "P9B81C0353945995B"
           },
           "rawQuery": true,
-          "query": "SELECT last(\"registered\") FROM \"galaxy_users\" WHERE $timeFilter GROUP BY time($__interval) fill(previous)",
+          "query": "SELECT last(\"registered\") FROM \"longterm\".\"galaxy_users\" WHERE $timeFilter GROUP BY time(1d) fill(previous)",
           "resultFormat": "time_series",
           "alias": "Registered users"
         }
@@ -388,7 +410,8 @@
         "tooltip": {
           "mode": "multi"
         }
-      }
+      },
+      "timeFrom": "1y"
     }
   ]
 }
