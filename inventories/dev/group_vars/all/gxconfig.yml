@@ -2702,6 +2702,16 @@ base_app_main: &BASE_APP_MAIN
   # to name a few examples.
   enable_notification_system: true
 
+  # Push history, entry-point and notification updates to the browser over
+  # one Server-Sent Events stream per tab (/api/events/stream, see
+  # templates/nginx/galaxy-main.j2) instead of polling every 3, 10 and 30 s.
+  enable_sse_updates: true
+  # Count the open SSE streams (statsd gauge galaxy.sse.connections.active,
+  # kind=per_user for logged-in tabs, kind=broadcast for all tabs), sampled
+  # every queue_metrics_interval seconds: a measure of who is on Galaxy now.
+  enable_sse_connection_metrics: true
+  queue_metrics_interval: 15
+
   # The interval in seconds between attempts to delete all expired
   # notifications from the database (every 24 hours by default). Runs in
   # a Celery task.

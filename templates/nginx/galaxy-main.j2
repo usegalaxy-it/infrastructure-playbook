@@ -53,6 +53,22 @@ server {
 
 		add_header X-Clacks-Overhead 'GNU James Taylor (@jxtx) Simon Gladman (@slugger70)';
 	}
+	# Server-Sent Events (enable_sse_updates): one long-lived stream per browser
+	# tab. No buffering or compression, so events reach the browser at once;
+	# Galaxy sends a keepalive every 30 s, so 10 min of silence means a dead worker: nginx closes and the browser reconnects.
+	location ^~ /api/events/stream {
+		proxy_pass http://galaxy;
+		proxy_http_version 1.1;
+		proxy_set_header Connection "";
+		proxy_set_header Host $http_host;
+		proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+		proxy_set_header X-Forwarded-Proto $scheme;
+		proxy_buffering off;
+		proxy_cache off;
+		gzip off;
+		proxy_read_timeout 10m;
+		proxy_send_timeout 10m;
+	}
 	location ~ ^/api/dataset_collections/([^/]+)/download/?$ {
 		proxy_buffering off;
 		proxy_pass http://galaxy;
