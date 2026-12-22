@@ -53,6 +53,32 @@
   become: true
   vars_files:
     - secret_group_vars/os.yml
+  pre_tasks:
+    # Before the role, which writes CVMFS_HTTP_PROXY in default.local from cvmfs_http_proxies.
+    - name: Read the network addresses of the site squid proxies
+      ansible.builtin.setup:
+        gather_subset: [network]
+      delegate_to: "{{ item }}"
+      delegate_facts: true
+      run_once: true
+      loop: "{{ groups['cvmfslocalproxies'] | default([]) | sort }}"
+      when: >-
+        ansible_play_hosts | map('extract', hostvars, 'usegalaxy_it_cvmfs_squids')
+        | map('default', false) | map('bool') | select | list | length > 0
+
+    - name: Use the site squid proxies on this client's network
+      vars:
+        _my_nets: >-
+          {{ ansible_facts.all_ipv4_addresses | map('regex_replace', '^((\d+\.){3}).*$', '\1') | list }}
+        _squid_ips: >-
+          {{ groups['cvmfslocalproxies'] | default([]) | sort
+             | map('extract', hostvars) | map(attribute='ansible_facts') | map(attribute='all_ipv4_addresses', default=[])
+             | flatten | select('match', '^(' ~ (_my_nets | map('regex_escape') | join('|')) ~ ')') | list }}
+      ansible.builtin.set_fact:
+        cvmfs_http_proxies: "{{ _squid_ips | map('regex_replace', '^(.*)$', 'http://\\1:3128') | list + ['DIRECT'] }}"
+      when:
+        - usegalaxy_it_cvmfs_squids | bool
+        - _squid_ips | length > 0
   roles:
     - galaxyproject.cvmfs
   post_tasks:

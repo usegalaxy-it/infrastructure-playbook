@@ -27,6 +27,7 @@ htcondor_firewall_nfs: false
 # CVMFS
 cvmfs_role: client
 galaxy_cvmfs_repos_enabled: config-repo
+usegalaxy_it_cvmfs_squids: true  # site squid proxies, see group_vars/all/cvmfs.yml
 
 # Sort the Stratum 1 servers of the config repo by distance (written to /etc/cvmfs/default.local)
 cvmfs_params:
