@@ -166,6 +166,11 @@ galaxy_systemd_mode: "gunicorn"
 galaxy_systemd_gunicorns: 2
 galaxy_systemd_gunicorn_workers: 4
 galaxy_systemd_gunicorn_timeout: 600
+# One server_name per gunicorn master (gunicorn_0.N, gunicorn_1.N; %i is the systemd
+# instance): with the default "main" both masters' workers shared the control queues
+# (control.main.N, 4 consumers instead of 2) and took each other's messages, so a
+# control message or an SSE event reached only one of the two
+galaxy_systemd_gunicorn_env: "GALAXY_CONFIG_OVERRIDE_SERVER_NAME=gunicorn_%i"
 galaxy_systemd_handlers: 3
 galaxy_systemd_workflow_schedulers: 3
 galaxy_systemd_handler_env: "" 
