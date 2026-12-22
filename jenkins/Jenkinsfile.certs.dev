@@ -33,7 +33,10 @@ pipeline {
                         steps {
                                 sh '''
                                 . venv/bin/activate
-                                ansible-playbook -i inventories/dev --vault-password-file "$VAULT_PASS" certificates.yml
+                                # The CA key from the vault goes in the workspace, not in the home of the
+                                # agent: it is shredded at the end (post) and no other job shares it.
+                                ansible-playbook -i inventories/dev --vault-password-file "$VAULT_PASS" \
+                                        -e internal_ca_dir="$WORKSPACE/internal-ca" certificates.yml
                                 '''
                         }
                 }
@@ -48,6 +51,8 @@ pipeline {
                         )
                 }
                 always {
+                        // The CA private key must not stay on the agent (cleanWs deletes, shred overwrites)
+                        sh 'if [ -f "$WORKSPACE/internal-ca/ca.key" ]; then shred -u "$WORKSPACE/internal-ca/ca.key"; fi'
                         cleanWs()
                 }
         }
