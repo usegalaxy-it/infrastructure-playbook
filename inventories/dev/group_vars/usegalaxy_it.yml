@@ -527,12 +527,17 @@ telegraf_galaxy_inputs:
       - interval = "1h"
     tags:
       - files = "overdue"
+  # Galaxy's statsd metrics all land in one measurement (galaxy_page_timings.). Counters as
+  # floats, like gauges and timings: with integer counters, gauges (e.g.
+  # galaxy.sse.connections.active) hit "field type conflict" on "value" in every shard
+  # where a counter came first, and were dropped
   listen_galaxy_routes:
     plugin: "statsd"
     config:
       - service_address = "127.0.0.1:8125"
       - percentiles = [90]
       - metric_separator = "."
+      - float_counters = true
       - allowed_pending_messages = 10000
       - percentile_limit = 100
   gxadmin_queue:
