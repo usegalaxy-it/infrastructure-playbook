@@ -12,9 +12,14 @@ cvmfs_squid_conf_src: "{{ playbook_dir }}/templates/cvmfs/localproxy_squid.conf.
 cvmfs_squid_allowed_networks:
   - 10.10.9.0/24
   - 10.10.10.0/24
-# Networks allowed through firewalld to port 3128 (rich rules in cvmfs.yml).
-# HTCondor network only for now; add the usegalaxy network when its clients
-# move to the proxies.
+# Firewall: the role can open the proxy port (cvmfs_manage_firewall: true),
+# but its firewall.yml opens 3128/tcp to any source in the default zone. Here
+# both interfaces (public and private) are in the "public" zone, so the port
+# would be reachable from the Internet too. Keep the role's firewall tasks off
+# and open 3128 with rich rules limited to these source networks (post_tasks
+# in cvmfs.yml). HTCondor network only for now; add the usegalaxy network
+# when its clients move to the proxies.
+cvmfs_manage_firewall: false
 cvmfs_squid_firewall_networks:
   - 10.10.10.0/24
 cvmfs_squid_allowed_destinations:
