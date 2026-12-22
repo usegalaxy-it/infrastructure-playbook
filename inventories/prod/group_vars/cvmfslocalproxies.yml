@@ -12,6 +12,11 @@ cvmfs_squid_conf_src: "{{ playbook_dir }}/templates/cvmfs/localproxy_squid.conf.
 cvmfs_squid_allowed_networks:
   - 10.10.9.0/24
   - 10.10.10.0/24
+# Networks allowed through firewalld to port 3128 (rich rules in cvmfs.yml).
+# HTCondor network only for now; add the usegalaxy network when its clients
+# move to the proxies.
+cvmfs_squid_firewall_networks:
+  - 10.10.10.0/24
 cvmfs_squid_allowed_destinations:
   - cvmfs1.elixirservices.it
   - .galaxyproject.org
@@ -23,11 +28,11 @@ cvmfs_squid_allowed_destination_ips:
   - 10.10.9.19
   - 10.10.10.19
 
-# ~1 TB CEPH volume mounted on /var/spool/cvmfs (the name is historical: no
-# cvmfs_server runs here). The role's chown / SELinux squid_cache_t / squid -z
-# tasks only look at cvmfs_stratum1_cache_dir, so set both.
+# ~1 TB CEPH volume mounted on /var/spool/squid, the default squid cache path
+# (already labelled squid_cache_t by the SELinux policy). The role's chown /
+# SELinux / squid -z tasks only look at cvmfs_stratum1_cache_dir, so set both.
 cvmfs_localproxy_cache_dir: &cvmfs_squid_cache
-  dir: /var/spool/cvmfs
+  dir: /var/spool/squid
   size: 900000  # MB, ~90% of the volume
 cvmfs_stratum1_cache_dir: *cvmfs_squid_cache
 cvmfs_localproxy_cache_mem: 4096  # MB, VMs have 32 GB
