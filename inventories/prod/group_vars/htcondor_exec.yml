@@ -27,7 +27,14 @@ htcondor_firewall_nfs: false
 # CVMFS
 cvmfs_role: client
 galaxy_cvmfs_repos_enabled: config-repo
-usegalaxy_it_cvmfs_squids: true  # site squid proxies, see group_vars/all/cvmfs.yml
+# Site squid proxies (group cvmfslocalproxies), written by the role as CVMFS_HTTP_PROXY in
+# default.local: squid-01, then squid-02, DIRECT (straight to the Stratum 1) only if both
+# are down. Their addresses on the HTCondor network come from ansible_host in the
+# (encrypted) inventory, so none is written here. Port 3128 of the proxies is open only to
+# this network (cvmfs_squid_firewall_networks in cvmfslocalproxies.yml).
+cvmfs_http_proxies: >-
+  {{ groups['cvmfslocalproxies'] | sort | map('extract', hostvars, 'ansible_host')
+     | map('regex_replace', '^(.*)$', 'http://\1:3128') | list + ['DIRECT'] }}
 
 # Sort the Stratum 1 servers of the config repo by distance (written to /etc/cvmfs/default.local)
 cvmfs_params:

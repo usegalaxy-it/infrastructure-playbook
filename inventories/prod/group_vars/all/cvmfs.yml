@@ -24,12 +24,3 @@ usegalaxy_it_cvmfs_public_stratum1:
 usegalaxy_it_cvmfs_local_replicas:
   - data.galaxyproject.org         # complete 17/12/2026, cvmfs_server check OK 19/12
   - singularity.galaxyproject.org  # complete 20/12/2026, cvmfs_server check OK 21/12
-
-# Site squid proxies (group cvmfslocalproxies). When true, the clients use them as
-# CVMFS_HTTP_PROXY="http://<squid-01>:3128;http://<squid-02>:3128;DIRECT": failover in
-# that order, DIRECT (straight to the Stratum 1) only if both are down. The play reads the
-# addresses of the proxies and keeps those in the client's /24 (no internal address is
-# written here); a client on none of their networks stays on DIRECT. Enable it only for
-# groups whose network is open on port 3128 of the proxies (cvmfs_squid_firewall_networks
-# in cvmfslocalproxies.yml): HTCondor exec nodes for now, see htcondor_exec.yml.
-usegalaxy_it_cvmfs_squids: false
