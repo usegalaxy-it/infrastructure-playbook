@@ -577,8 +577,10 @@ telegraf_galaxy_inputs:
       - data_format = "influx"
       - interval = "1m"
       - timeout = "30s"
-  # Active users dashboard: distinct users with running or queued jobs, with jobs created
-  # in the last 10 minutes, and registered users (not deleted)
+  # Active users dashboard: distinct users with running or queued jobs, with anything to
+  # wait for (new, queued or running jobs), with jobs created in the last 10 minutes,
+  # with a history changed in the last 5 minutes (history_audit), and registered
+  # users (not deleted). Open browser tabs come from Galaxy's SSE gauge (statsd).
   galaxy_users:
     plugin: "postgresql_extensible"
     config:
@@ -589,7 +591,11 @@ telegraf_galaxy_inputs:
       jobs:
         - measurement = "galaxy_users"
         - withdbname = false
-        - sqlquery = "SELECT count(DISTINCT user_id) FILTER (WHERE state = 'running') AS running, count(DISTINCT user_id) FILTER (WHERE state = 'queued') AS queued, count(DISTINCT user_id) FILTER (WHERE create_time > (now() AT TIME ZONE 'UTC') - interval '10 minutes') AS new_jobs_10m FROM job WHERE state IN ('running', 'queued') OR create_time > (now() AT TIME ZONE 'UTC') - interval '10 minutes'"
+        - sqlquery = "SELECT count(DISTINCT user_id) FILTER (WHERE state = 'running') AS running, count(DISTINCT user_id) FILTER (WHERE state = 'queued') AS queued, count(DISTINCT user_id) FILTER (WHERE state IN ('new', 'queued', 'running')) AS waiting, count(DISTINCT user_id) FILTER (WHERE create_time > (now() AT TIME ZONE 'UTC') - interval '10 minutes') AS new_jobs_10m FROM job WHERE state IN ('new', 'queued', 'running') OR create_time > (now() AT TIME ZONE 'UTC') - interval '10 minutes'"
+      histories:
+        - measurement = "galaxy_users"
+        - withdbname = false
+        - sqlquery = "SELECT count(DISTINCT h.user_id) AS history_5m FROM history_audit a JOIN history h ON h.id = a.history_id WHERE h.user_id IS NOT NULL AND a.update_time > (now() AT TIME ZONE 'UTC') - interval '5 minutes'"
       registered:
         - measurement = "galaxy_users"
         - withdbname = false

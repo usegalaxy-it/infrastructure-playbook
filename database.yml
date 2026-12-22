@@ -84,3 +84,24 @@
       become: true
       become_user: postgres
       tags: db_users
+
+    # Only ids and change times, to count users who changed a history in the last
+    # minutes (history_audit gets a row on every change; history.update_time is
+    # synced only when the audit table is pruned, hourly): no names or content
+    - name: Grant SELECT on history (id, user_id) to the Telegraf read-only user
+      community.postgresql.postgresql_query:
+        login_db: "galaxy"
+        query: "GRANT SELECT (id, user_id) ON history TO {{ telegraf_db_user }}"
+      changed_when: false
+      become: true
+      become_user: postgres
+      tags: db_users
+
+    - name: Grant SELECT on history_audit (history_id, update_time) to the Telegraf read-only user
+      community.postgresql.postgresql_query:
+        login_db: "galaxy"
+        query: "GRANT SELECT (history_id, update_time) ON history_audit TO {{ telegraf_db_user }}"
+      changed_when: false
+      become: true
+      become_user: postgres
+      tags: db_users
