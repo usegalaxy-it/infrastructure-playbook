@@ -67,6 +67,20 @@ telegraf_agent_output:
       - password = "{{ influxdb.node.password }}"
       - timeout = "10s"
       - namepass = {{ _telegraf_status_measurements | to_json }}
+  # Galaxy's SSE tab counter (statsd gauge, path tag of galaxy_page_timings.) is a user
+  # statistic: kept a year like the measurements above. Only that path: the rest of
+  # galaxy_page_timings. (request timings, one series per requested path) stays 14 days
+  - type: influxdb
+    config:
+      - urls = ["https://{{ telegraf_influxdb_host }}:8086"]
+      - database = "galaxy"
+      - retention_policy = "{{ stats_longterm_retention.name }}"
+      - username = "{{ influxdb.node.username }}"
+      - password = "{{ influxdb.node.password }}"
+      - timeout = "10s"
+      - namepass = ["galaxy_page_timings."]
+    tagpass:
+      - path = ["galaxy.sse.connections.active"]
 
 # State of the services that matter on our VMs. Each host only reports the
 # units it actually has. telegraf* is on every host: if a host stops sending
