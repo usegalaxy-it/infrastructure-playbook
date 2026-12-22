@@ -617,10 +617,13 @@ telegraf_galaxy_inputs:
       - data_format = "influx"
       - interval = "1m"
       - timeout = "10s"
+  # node = short host name (ClassAd split(), before the first dot): the exec nodes' own
+  # FQDNs are wrong (e.g. vm-condor-exec-04.vm-condor-exec-05.htcondor.lan), and the short
+  # name is also the Telegraf host tag of the node
   htcondor_nodes:
     plugin: "exec"
     config:
-      - commands = [["/usr/bin/condor_status", "-constraint", "SlotType == \"Partitionable\"", "-af:t", "Machine", "GalaxyGroup", "TotalSlotCpus", "Cpus", "TotalSlotMemory", "Memory", "NumDynamicSlots"]]
+      - commands = [["/usr/bin/condor_status", "-constraint", "SlotType == \"Partitionable\"", "-af:t", "split(Machine, \".\")[0]", "GalaxyGroup", "TotalSlotCpus", "Cpus", "TotalSlotMemory", "Memory", "NumDynamicSlots"]]
       - data_format = "csv"
       - csv_delimiter = "\t"
       - csv_header_row_count = 0
