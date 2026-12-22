@@ -171,6 +171,10 @@ galaxy_systemd_gunicorn_timeout: 600
 # (control.main.N, 4 consumers instead of 2) and took each other's messages, so a
 # control message or an SSE event reached only one of the two
 galaxy_systemd_gunicorn_env: "GALAXY_CONFIG_OVERRIDE_SERVER_NAME=gunicorn_%i"
+# /opt/galaxy is on NFS in dev, so gunicorn runs as init_t (not unconfined_service_t as in
+# prod) and needs galaxy_redis to reach the Celery result backend (usegalaxy_it.system_policy)
+usegalaxy_it_system_policy_selinux_extra_modules:
+  - galaxy_redis
 galaxy_systemd_handlers: 3
 galaxy_systemd_workflow_schedulers: 3
 galaxy_systemd_handler_env: "" 

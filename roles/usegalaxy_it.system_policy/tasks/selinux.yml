@@ -20,10 +20,7 @@
     owner: root
     group: root
     mode: "0644"
-  loop:
-    - galaxy_nfs_fix
-    - gunicorn_connect
-    - galaxy_nginx
+  loop: "{{ usegalaxy_it_system_policy_selinux_modules + usegalaxy_it_system_policy_selinux_extra_modules }}"
   register: selinux_pp_copied
 
 - name: Install custom SELinux policy modules

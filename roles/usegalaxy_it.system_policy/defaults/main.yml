@@ -9,6 +9,13 @@ fix_acl_uid: "999"
 
 # SELINUX
 usegalaxy_it_system_policy_selinux: true
+# Custom modules (files/selinux/<name>.pp) installed on every host
+usegalaxy_it_system_policy_selinux_modules:
+  - galaxy_nfs_fix
+  - gunicorn_connect
+  - galaxy_nginx
+# More modules for one environment or stack only (set in its group_vars)
+usegalaxy_it_system_policy_selinux_extra_modules: []
 
 # Permissions fixes
 usegalaxy_it_system_permissions: true

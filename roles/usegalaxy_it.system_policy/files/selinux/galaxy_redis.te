@@ -1,0 +1,15 @@
+
+module galaxy_redis 1.0;
+
+require {
+	type init_t;
+	type redis_port_t;
+	class tcp_socket name_connect;
+}
+
+#============= init_t ==============
+# Only where gunicorn runs as init_t: its script is on NFS (nfs_t), so systemd
+# does not switch it to unconfined_service_t (see gunicorn_connect). It connects
+# to the Celery result backend (Redis, 6379) when it starts a task and waits for
+# the result, e.g. when an admin sends a notification.
+allow init_t redis_port_t:tcp_socket name_connect;
