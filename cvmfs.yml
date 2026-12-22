@@ -62,15 +62,17 @@
       delegate_to: "{{ groups['cvmfsstratum1servers'] | first }}"
       delegate_facts: true
       run_once: true
+      when: usegalaxy_it_cvmfs_stratum1_internal | bool
 
-    - name: Pick the address of our Stratum 1 on the network of this client
+    - name: Pick the address of our Stratum 1 for this client
       vars:
-        _s1_ips: "{{ hostvars[groups['cvmfsstratum1servers'] | first].ansible_facts.all_ipv4_addresses }}"
+        _s1_ips: "{{ hostvars[groups['cvmfsstratum1servers'] | first].ansible_facts.all_ipv4_addresses | default([]) }}"
         _my_nets: >-
           {{ ansible_facts.all_ipv4_addresses | map('regex_replace', '^((\d+\.){3}).*$', '\1') | list }}
       ansible.builtin.set_fact:
         _cvmfs_stratum1: >-
-          {{ (_s1_ips | select('match', '^(' ~ (_my_nets | map('regex_escape') | join('|')) ~ ')')
+          {{ usegalaxy_it_cvmfs_stratum1_public if not (usegalaxy_it_cvmfs_stratum1_internal | bool) else
+             (_s1_ips | select('match', '^(' ~ (_my_nets | map('regex_escape') | join('|')) ~ ')')
               | map('regex_replace', '^(.*)$', 'http://\1/cvmfs/@fqrn@') | list
               + [usegalaxy_it_cvmfs_stratum1_public]) | first }}
 

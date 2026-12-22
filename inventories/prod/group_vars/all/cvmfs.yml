@@ -4,10 +4,15 @@
 # (it wins over the domain configuration of cvmfs-config.galaxyproject.org) with our
 # Stratum 1 first and the public Stratum 1 servers as fallback, GeoAPI off so that the
 # order is kept. Add a repository here only when its replica is complete (cvmfs_server check, revision as upstream).
-# Clients use the address of our Stratum 1 on their own private network (traffic stays
-# inside): the play reads the addresses of the Stratum 1 host (group cvmfsstratum1servers)
-# and picks the one in the same /24 as the client, so no internal address is written here.
-# A client on none of its networks uses the public name.
+# Address of our Stratum 1 for the clients:
+# - false (now): its public name. Port 80 on its private interfaces is closed, so the
+#   internal address does not answer yet.
+# - true (once the site squid proxies are in place and port 80 on the private interfaces is
+#   open to them): the address of the Stratum 1 on the client's own private network, so the
+#   traffic stays inside (TODO-058). The play reads the addresses of the Stratum 1 host
+#   (group cvmfsstratum1servers) and picks the one in the client's /24: no internal address
+#   is written here. A client on none of its networks uses the public name.
+usegalaxy_it_cvmfs_stratum1_internal: false
 usegalaxy_it_cvmfs_stratum1_public: http://cvmfs1.elixirservices.it/cvmfs/@fqrn@
 usegalaxy_it_cvmfs_public_stratum1:
   # cvmfs-config.galaxyproject.org, etc/cvmfs/domain.d/galaxyproject.org.conf, in order of distance
