@@ -1,7 +1,7 @@
 {
   "uid": "usegalaxy-it-users",
   "title": "Users",
-  "description": "Registered and active users of usegalaxy.it, active users counted with several methods side by side (internal org only).",
+  "description": "Registered and active users of usegalaxy.it: open pages (SSE tabs or history polling), users active in their histories or waiting for jobs, client IPs, side by side (internal org only).",
   "tags": [
     "users",
     "internal"
@@ -25,8 +25,8 @@
     {
       "id": 1,
       "type": "stat",
-      "title": "IPs with Galaxy open",
-      "description": "Distinct client IPs with a Galaxy page open in the last 10 minutes: at least 5 calls to /history/current_history_json, which an open page polls every 3 seconds. Crawlers (user agent with bot/crawler/spider) are left out. EU counts every IP that made the call, bots included. Users behind one NAT (a university, an office) count once. Last value of the last 5 minutes: No data if the collection stopped.",
+      "title": "Galaxy open (estimate)",
+      "description": "People with a Galaxy page open: logged-in browser tabs holding Galaxy's live-update stream (SSE) plus IPs polling the history. Only one of the two counts at a time: with SSE on the page no longer polls, with SSE off there is no stream. Tabs are not people (one user with 3 tabs counts 3) and one IP can be several people behind a NAT, so the line jumps when SSE is switched on or off. Crawlers do not run the page, so they are not counted. Last complete minute.",
       "datasource": {
         "type": "influxdb",
         "uid": "P9B81C0353945995B"
@@ -34,7 +34,7 @@
       "gridPos": {
         "x": 0,
         "y": 0,
-        "w": 6,
+        "w": 4,
         "h": 5
       },
       "targets": [
@@ -45,8 +45,20 @@
             "uid": "P9B81C0353945995B"
           },
           "rawQuery": true,
-          "query": "SELECT last(\"polling\") FROM \"longterm\".\"galaxy_active_ips\" WHERE $timeFilter AND time > now() - 5m",
-          "resultFormat": "time_series"
+          "query": "SELECT sum(\"v\") FROM (SELECT mean(\"value\") AS \"v\" FROM \"longterm\".\"galaxy_page_timings.\" WHERE \"path\" = 'galaxy.sse.connections.active' AND \"kind\" = 'per_user' AND \"server_name\" =~ /^gunicorn/ AND time > now() - 6m AND time < now() - 1m GROUP BY time(1m), \"server_name\") WHERE time > now() - 6m AND time < now() - 1m GROUP BY time(1m) fill(null)",
+          "resultFormat": "time_series",
+          "alias": "Logged-in tabs (SSE)"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P9B81C0353945995B"
+          },
+          "rawQuery": true,
+          "query": "SELECT mean(\"polling\") FROM \"longterm\".\"galaxy_active_ips\" WHERE time > now() - 6m AND time < now() - 1m GROUP BY time(1m) fill(null)",
+          "resultFormat": "time_series",
+          "alias": "IPs polling the history"
         }
       ],
       "fieldConfig": {
@@ -73,10 +85,136 @@
         "textMode": "value",
         "justifyMode": "auto",
         "orientation": "auto"
-      }
+      },
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "Time",
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "reduceRow",
+            "reduce": {
+              "reducer": "sum"
+            },
+            "alias": "Galaxy open (estimate)",
+            "replaceFields": true
+          }
+        }
+      ]
     },
     {
       "id": 2,
+      "type": "stat",
+      "title": "Users active (5 min)",
+      "description": "Distinct users who changed one of their histories in the last 5 minutes (history_audit: uploads, tool runs, renames, and jobs finishing). Misses users who only browse or read. Last value of the last 5 minutes.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P9B81C0353945995B"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 0,
+        "w": 4,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P9B81C0353945995B"
+          },
+          "rawQuery": true,
+          "query": "SELECT last(\"history_5m\") FROM \"longterm\".\"galaxy_users\" WHERE $timeFilter AND time > now() - 5m",
+          "resultFormat": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "value",
+        "justifyMode": "auto",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Users waiting for jobs",
+      "description": "Distinct users with at least one job new, queued or running: people waiting for a result, even with the page idle. Last value of the last 5 minutes.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P9B81C0353945995B"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 4,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P9B81C0353945995B"
+          },
+          "rawQuery": true,
+          "query": "SELECT last(\"waiting\") FROM \"longterm\".\"galaxy_users\" WHERE $timeFilter AND time > now() - 5m",
+          "resultFormat": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "value",
+        "justifyMode": "auto",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 4,
       "type": "stat",
       "title": "Users with running jobs",
       "description": "Distinct users with at least one job in state running, from the job table. Last value of the last 5 minutes: No data if the collection stopped.",
@@ -85,9 +223,9 @@
         "uid": "P9B81C0353945995B"
       },
       "gridPos": {
-        "x": 6,
+        "x": 12,
         "y": 0,
-        "w": 6,
+        "w": 4,
         "h": 5
       },
       "targets": [
@@ -129,7 +267,7 @@
       }
     },
     {
-      "id": 3,
+      "id": 5,
       "type": "stat",
       "title": "Users with queued jobs",
       "description": "Distinct users with at least one job in state queued, from the job table. Last value of the last 5 minutes: No data if the collection stopped.",
@@ -138,9 +276,9 @@
         "uid": "P9B81C0353945995B"
       },
       "gridPos": {
-        "x": 12,
+        "x": 16,
         "y": 0,
-        "w": 6,
+        "w": 4,
         "h": 5
       },
       "targets": [
@@ -182,7 +320,7 @@
       }
     },
     {
-      "id": 4,
+      "id": 6,
       "type": "stat",
       "title": "Registered users",
       "description": "Accounts not deleted, from the galaxy_user table. Last value of the last 5 minutes: No data if the collection stopped.",
@@ -191,9 +329,9 @@
         "uid": "P9B81C0353945995B"
       },
       "gridPos": {
-        "x": 18,
+        "x": 20,
         "y": 0,
-        "w": 6,
+        "w": 4,
         "h": 5
       },
       "targets": [
@@ -235,10 +373,10 @@
       }
     },
     {
-      "id": 5,
+      "id": 7,
       "type": "timeseries",
-      "title": "Active users, by method",
-      "description": "No method counts people exactly, so they are shown side by side. IPs with Galaxy open: distinct IPs polling the history at least 5 times in the last 10 minutes, crawlers left out; one IP for users behind a NAT. IPs with any request: same, any request, bots and API clients included; split into IPs of people (at least one request from a non-crawler user agent) and IPs of crawlers (user agent with bot/crawler/spider): the noise. Users who created jobs: distinct users with a job created in the last 10 minutes; misses users who only browse. Users with running jobs: distinct users with a job in state running. Galaxy's SSE connection counts are not available: SSE is off. Kept 365 days (longterm policy).",
+      "title": "Galaxy open (estimate)",
+      "description": "People with a Galaxy page open: logged-in browser tabs holding Galaxy's live-update stream (SSE) plus IPs polling the history. Only one of the two counts at a time: with SSE on the page no longer polls, with SSE off there is no stream. Tabs are not people (one user with 3 tabs counts 3) and one IP can be several people behind a NAT, so the line jumps when SSE is switched on or off. Crawlers do not run the page, so they are not counted. The two sources are shown too. Kept 365 days (longterm policy).",
       "datasource": {
         "type": "influxdb",
         "uid": "P9B81C0353945995B"
@@ -246,9 +384,10 @@
       "gridPos": {
         "x": 0,
         "y": 5,
-        "w": 24,
+        "w": 12,
         "h": 9
       },
+      "interval": "1m",
       "targets": [
         {
           "refId": "A",
@@ -257,9 +396,9 @@
             "uid": "P9B81C0353945995B"
           },
           "rawQuery": true,
-          "query": "SELECT mean(\"polling\") FROM \"longterm\".\"galaxy_active_ips\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT sum(\"v\") FROM (SELECT mean(\"value\") AS \"v\" FROM \"longterm\".\"galaxy_page_timings.\" WHERE \"path\" = 'galaxy.sse.connections.active' AND \"kind\" = 'per_user' AND \"server_name\" =~ /^gunicorn/ AND $timeFilter GROUP BY time($__interval), \"server_name\") WHERE $timeFilter GROUP BY time($__interval) fill(null)",
           "resultFormat": "time_series",
-          "alias": "IPs with Galaxy open"
+          "alias": "Logged-in tabs (SSE)"
         },
         {
           "refId": "B",
@@ -268,31 +407,136 @@
             "uid": "P9B81C0353945995B"
           },
           "rawQuery": true,
-          "query": "SELECT mean(\"any\") FROM \"longterm\".\"galaxy_active_ips\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT mean(\"polling\") FROM \"longterm\".\"galaxy_active_ips\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
           "resultFormat": "time_series",
-          "alias": "IPs with any request"
+          "alias": "IPs polling the history"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Galaxy open (estimate)"
+            },
+            "properties": [
+              {
+                "id": "custom.lineWidth",
+                "value": 3
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "Logged-in tabs.*|IPs polling.*"
+            },
+            "properties": [
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max",
+            "mean"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "Time",
+            "mode": "outer"
+          }
         },
         {
-          "refId": "F",
+          "id": "calculateField",
+          "options": {
+            "mode": "reduceRow",
+            "reduce": {
+              "reducer": "sum",
+              "include": [
+                "Logged-in tabs (SSE)",
+                "IPs polling the history"
+              ]
+            },
+            "alias": "Galaxy open (estimate)",
+            "replaceFields": false
+          }
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Active users",
+      "description": "Distinct users, from the Galaxy database. Changed a history (5 min): uploads, tool runs, renames, jobs finishing. Waiting for jobs: a job new, queued or running. Created jobs (10 min), running jobs, queued jobs. Each counts a person once, however many tabs. Kept 365 days (longterm policy).",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P9B81C0353945995B"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 5,
+        "w": 12,
+        "h": 9
+      },
+      "interval": "1m",
+      "targets": [
+        {
+          "refId": "A",
           "datasource": {
             "type": "influxdb",
             "uid": "P9B81C0353945995B"
           },
           "rawQuery": true,
-          "query": "SELECT mean(\"humans\") FROM \"longterm\".\"galaxy_active_ips\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT mean(\"history_5m\") FROM \"longterm\".\"galaxy_users\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
           "resultFormat": "time_series",
-          "alias": "IPs of people (non-crawler requests)"
+          "alias": "Changed a history (5 min)"
         },
         {
-          "refId": "G",
+          "refId": "B",
           "datasource": {
             "type": "influxdb",
             "uid": "P9B81C0353945995B"
           },
           "rawQuery": true,
-          "query": "SELECT mean(\"bots\") FROM \"longterm\".\"galaxy_active_ips\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT mean(\"waiting\") FROM \"longterm\".\"galaxy_users\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
           "resultFormat": "time_series",
-          "alias": "IPs of crawlers"
+          "alias": "Waiting for jobs"
         },
         {
           "refId": "C",
@@ -303,7 +547,7 @@
           "rawQuery": true,
           "query": "SELECT mean(\"new_jobs_10m\") FROM \"longterm\".\"galaxy_users\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
           "resultFormat": "time_series",
-          "alias": "Users who created jobs (10 min)"
+          "alias": "Created jobs (10 min)"
         },
         {
           "refId": "D",
@@ -314,7 +558,7 @@
           "rawQuery": true,
           "query": "SELECT mean(\"running\") FROM \"longterm\".\"galaxy_users\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
           "resultFormat": "time_series",
-          "alias": "Users with running jobs"
+          "alias": "Running jobs"
         },
         {
           "refId": "E",
@@ -325,7 +569,7 @@
           "rawQuery": true,
           "query": "SELECT mean(\"queued\") FROM \"longterm\".\"galaxy_users\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
           "resultFormat": "time_series",
-          "alias": "Users with queued jobs"
+          "alias": "Queued jobs"
         }
       ],
       "fieldConfig": {
@@ -357,7 +601,165 @@
       }
     },
     {
-      "id": 6,
+      "id": 9,
+      "type": "timeseries",
+      "title": "Open tabs (SSE)",
+      "description": "Browser tabs holding Galaxy's live-update stream, summed over the gunicorn workers. Logged in: tabs of a logged-in user. All: also the login page and anonymous tabs (the difference is tabs not logged in). A tab is not a person. Empty while SSE is off. Kept 365 days (longterm policy).",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P9B81C0353945995B"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 12,
+        "h": 9
+      },
+      "interval": "1m",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P9B81C0353945995B"
+          },
+          "rawQuery": true,
+          "query": "SELECT sum(\"v\") FROM (SELECT mean(\"value\") AS \"v\" FROM \"longterm\".\"galaxy_page_timings.\" WHERE \"path\" = 'galaxy.sse.connections.active' AND \"kind\" = 'per_user' AND \"server_name\" =~ /^gunicorn/ AND $timeFilter GROUP BY time($__interval), \"server_name\") WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "resultFormat": "time_series",
+          "alias": "Logged in"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P9B81C0353945995B"
+          },
+          "rawQuery": true,
+          "query": "SELECT sum(\"v\") FROM (SELECT mean(\"value\") AS \"v\" FROM \"longterm\".\"galaxy_page_timings.\" WHERE \"path\" = 'galaxy.sse.connections.active' AND \"kind\" = 'broadcast' AND \"server_name\" =~ /^gunicorn/ AND $timeFilter GROUP BY time($__interval), \"server_name\") WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "resultFormat": "time_series",
+          "alias": "All"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max",
+            "mean"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Client IPs (nginx log)",
+      "description": "Distinct client IPs in the last 10 minutes of the nginx access log. Polling the history: a Galaxy page open (drops to about 0 with SSE on). Any request: bots and API clients included, split into people (a non-crawler user agent) and crawlers (bot/crawler/spider in the user agent), the noise. One IP for users behind a NAT. Kept 365 days (longterm policy).",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P9B81C0353945995B"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 14,
+        "w": 12,
+        "h": 9
+      },
+      "interval": "1m",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P9B81C0353945995B"
+          },
+          "rawQuery": true,
+          "query": "SELECT mean(\"polling\") FROM \"longterm\".\"galaxy_active_ips\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "resultFormat": "time_series",
+          "alias": "Polling the history"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P9B81C0353945995B"
+          },
+          "rawQuery": true,
+          "query": "SELECT mean(\"any\") FROM \"longterm\".\"galaxy_active_ips\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "resultFormat": "time_series",
+          "alias": "Any request"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P9B81C0353945995B"
+          },
+          "rawQuery": true,
+          "query": "SELECT mean(\"humans\") FROM \"longterm\".\"galaxy_active_ips\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "resultFormat": "time_series",
+          "alias": "People (non-crawler)"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P9B81C0353945995B"
+          },
+          "rawQuery": true,
+          "query": "SELECT mean(\"bots\") FROM \"longterm\".\"galaxy_active_ips\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "resultFormat": "time_series",
+          "alias": "Crawlers"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max",
+            "mean"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 11,
       "type": "timeseries",
       "title": "Registered users over time",
       "description": "Accounts not deleted. Always the last year, whatever the time range of the dashboard (kept 365 days, longterm policy).",
@@ -367,7 +769,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 14,
+        "y": 23,
         "w": 24,
         "h": 9
       },
