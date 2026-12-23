@@ -1,0 +1,10 @@
+---
+galaxy_info:
+  author: usegalaxy.it
+  description: CVMFS clients of usegalaxy.it (galaxyproject.cvmfs + our Stratum 1 first + hot reload)
+  license: MIT
+  min_ansible_version: "2.15"
+  platforms:
+    - name: EL
+      versions: ["9"]
+dependencies: []

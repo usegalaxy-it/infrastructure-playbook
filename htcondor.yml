@@ -112,16 +112,6 @@
     - debug:
         msg: "{{ service_facts.ansible_facts.services['condor.service'] | default('NOT FOUND') }}"
 
-    # CVMFS
-    # The cvmfs role writes the client configuration (default.local) but does not reload
-    # the client: take a checksum here and reload in post_tasks only if it changed.
-    - name: Checksum the CVMFS client configuration before the role
-      ansible.builtin.shell: cat /etc/cvmfs/default.local /etc/cvmfs/config.d/*.local 2>/dev/null | sha256sum
-      register: _cvmfs_conf_before
-      changed_when: false
-      check_mode: false
-      tags: cvmfs
-
   roles:
     - role: usegalaxy_eu.handy.os_setup
       vars:
@@ -136,7 +126,7 @@
     - usegalaxy-eu.autoupdates  # keep all of our packages up to date
     #- usegalaxy-eu.autofs
     - usegalaxy-eu.ansible-htcondor-grycap
-    - role: galaxyproject.cvmfs
+    - role: usegalaxy_it.cvmfs_clients  # galaxyproject.cvmfs + our Stratum 1 first + reload
       tags: cvmfs
     - ssh_hardening
 
@@ -153,16 +143,3 @@
         minute: 0
         job: "/usr/bin/condor_token_request_auto_approve -netblock {{ htcondor_ip_range}} -lifetime 3600"
       when: "'htcondor_cm' in group_names"
-
-    - name: Checksum the CVMFS client configuration after the role
-      ansible.builtin.shell: cat /etc/cvmfs/default.local /etc/cvmfs/config.d/*.local 2>/dev/null | sha256sum
-      register: _cvmfs_conf_after
-      changed_when: false
-      check_mode: false
-      tags: cvmfs
-
-    # Hot reload of the mounted repositories: no unmount, running jobs keep working.
-    - name: Reload the CVMFS client configuration
-      ansible.builtin.command: cvmfs_config reload
-      when: _cvmfs_conf_before.stdout != _cvmfs_conf_after.stdout
-      tags: cvmfs

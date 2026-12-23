@@ -321,7 +321,8 @@
 
     ## Filesystem
     #- usegalaxy-eu.autofs # TODO fix this for using only nfs4 -> the fix is on infrastructure-playbook, more test needed.
-    - galaxyproject.cvmfs # Galaxy datasets 
+    - role: usegalaxy_it.cvmfs_clients  # Galaxy datasets; galaxyproject.cvmfs + our Stratum 1 first + reload
+      tags: cvmfs
 
     # NOTE only for usegalaxy.eu
     ## Monitoring

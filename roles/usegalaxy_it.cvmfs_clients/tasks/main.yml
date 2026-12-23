@@ -1,0 +1,37 @@
+---
+# galaxyproject.cvmfs writes the client configuration (default.local, with CVMFS_HTTP_PROXY
+# from cvmfs_http_proxies in the group_vars) but does not reload the client: take a checksum
+# of the configuration before and after, and reload only if it changed.
+- name: Checksum the CVMFS client configuration before
+  ansible.builtin.shell: cat /etc/cvmfs/default.local /etc/cvmfs/config.d/*.local 2>/dev/null | sha256sum
+  register: _cvmfs_conf_before
+  changed_when: false
+  check_mode: false
+
+# Imported (not included) so that the tags of this role apply to its tasks too
+- name: CVMFS client (galaxyproject.cvmfs)
+  ansible.builtin.import_role:
+    name: galaxyproject.cvmfs
+
+- name: Use our Stratum 1 first for the replicated repositories
+  ansible.builtin.copy:
+    content: |
+      ## Managed by Ansible (role usegalaxy_it.cvmfs_clients)
+      CVMFS_SERVER_URL="{{ ([usegalaxy_it_cvmfs_stratum1] + usegalaxy_it_cvmfs_public_stratum1) | join(';') }}"
+      CVMFS_USE_GEOAPI=no
+    dest: /etc/cvmfs/config.d/{{ item }}.local
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ usegalaxy_it_cvmfs_local_replicas }}"
+
+- name: Checksum the CVMFS client configuration after
+  ansible.builtin.shell: cat /etc/cvmfs/default.local /etc/cvmfs/config.d/*.local 2>/dev/null | sha256sum
+  register: _cvmfs_conf_after
+  changed_when: false
+  check_mode: false
+
+# Hot reload of the mounted repositories: no unmount, running jobs keep working.
+- name: Reload the CVMFS client configuration
+  ansible.builtin.command: cvmfs_config reload
+  when: _cvmfs_conf_before.stdout != _cvmfs_conf_after.stdout
