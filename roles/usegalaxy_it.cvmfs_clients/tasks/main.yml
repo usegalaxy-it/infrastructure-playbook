@@ -1,0 +1,32 @@
+---
+# Runs after galaxyproject.cvmfs (which writes default.local, with CVMFS_HTTP_PROXY from
+# cvmfs_http_proxies, see inventories/prod/group_vars/all/cvmfs.yml) and completes it.
+
+- name: Use our Stratum 1 first for the replicated repositories
+  ansible.builtin.copy:
+    content: |
+      ## Managed by Ansible (role usegalaxy_it.cvmfs_clients)
+      CVMFS_SERVER_URL="{{ ([usegalaxy_it_cvmfs_stratum1] + usegalaxy_it_cvmfs_public_stratum1) | join(';') }}"
+      CVMFS_USE_GEOAPI=no
+    dest: /etc/cvmfs/config.d/{{ item }}.local
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ usegalaxy_it_cvmfs_local_replicas }}"
+  register: _cvmfs_config_d
+
+# galaxyproject.cvmfs does not reload the client after writing default.local: reload if
+# default.local was modified during this run (mtime after the facts were gathered) or a
+# config.d file changed above.
+- name: Read the modification time of default.local
+  ansible.builtin.stat:
+    path: /etc/cvmfs/default.local
+    get_checksum: false
+  register: _cvmfs_default_local
+
+# Hot reload of the mounted repositories: no unmount, running jobs keep working.
+- name: Reload the CVMFS client configuration
+  ansible.builtin.command: cvmfs_config reload
+  when: >-
+    _cvmfs_config_d is changed
+    or (_cvmfs_default_local.stat.mtime | default(0) | float) >= (ansible_facts.date_time.epoch | float)

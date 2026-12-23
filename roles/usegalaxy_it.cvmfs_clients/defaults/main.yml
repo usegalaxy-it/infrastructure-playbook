@@ -1,0 +1,23 @@
+---
+# Repositories replicated on our Stratum 1 (cvmfs1.elixirservices.it). For each of them the
+# role writes /etc/cvmfs/config.d/<repository>.local (it wins over the domain configuration
+# of cvmfs-config.galaxyproject.org): our Stratum 1 first, the public Stratum 1 servers as
+# fallback, GeoAPI off so that the order is kept. Add a repository only when its replica is
+# complete (cvmfs_server check, revision as upstream).
+usegalaxy_it_cvmfs_local_replicas:
+  - data.galaxyproject.org         # complete 17/12/2026, cvmfs_server check OK 19/12
+  - singularity.galaxyproject.org  # complete 20/12/2026, cvmfs_server check OK 21/12
+
+# Our Stratum 1 by its public name for now: port 80 on its private interfaces is closed
+# (switch to the internal address when it is open to the squid proxies, TODO-058).
+usegalaxy_it_cvmfs_stratum1: http://cvmfs1.elixirservices.it/cvmfs/@fqrn@
+
+# Fallback: the Stratum 1 servers of cvmfs-config.galaxyproject.org
+# (etc/cvmfs/domain.d/galaxyproject.org.conf), in order of distance from us.
+usegalaxy_it_cvmfs_public_stratum1:
+  - http://cvmfs1-ufr0.galaxyproject.eu/cvmfs/@fqrn@
+  - http://cvmfs1-psu0.galaxyproject.org/cvmfs/@fqrn@
+  - http://cvmfs1-iu0.galaxyproject.org/cvmfs/@fqrn@
+  - http://cvmfs1-tacc0.galaxyproject.org/cvmfs/@fqrn@
+  - http://cvmfs1-mel0.gvl.org.au/cvmfs/@fqrn@
+
