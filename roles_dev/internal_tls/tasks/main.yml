@@ -9,6 +9,8 @@
 #   /etc/ssl/certs/internal-ca.pem      CA only
 #   /etc/ssl/user/privkey-<user>.pem    private key, one copy per user
 #
+# The certificate is signed again when it expires within internal_tls_renew_days (60).
+#
 # When the certificate or key changes, nginx is reloaded, the containers in
 # internal_tls_reload_containers re-read it and the ones in
 # internal_tls_restart_containers are restarted (see handlers/).
@@ -53,7 +55,18 @@
   changed_when: false
   check_mode: false
 
-- name: Internal TLS | sign with internal CA (2 years)
+# x509_certificate does not look at the dates (ignore_timestamps): without force it
+# never re-signs, and the certificate would expire after 2 years.
+- name: Internal TLS | does the installed certificate expire within internal_tls_renew_days?
+  ansible.builtin.command: >-
+    openssl x509 -checkend {{ (internal_tls_renew_days | int) * 86400 }} -noout
+    -in /etc/ssl/certs/cert.pem
+  register: internal_tls_checkend
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Internal TLS | sign with internal CA (2 years; again when it is about to expire)
   community.crypto.x509_certificate:
     path: "{{ internal_ca_dir }}/{{ inventory_hostname }}.crt"
     csr_content: "{{ internal_tls_csr.csr }}"
@@ -61,6 +74,7 @@
     ownca_path: "{{ internal_ca_dir }}/ca.crt"
     ownca_privatekey_path: "{{ internal_ca_dir }}/ca.key"
     ownca_not_after: "+730d"
+    force: "{{ internal_tls_checkend.rc != 0 }}" # expiring, or not installed yet
     mode: "0644"
   delegate_to: localhost
   become: false

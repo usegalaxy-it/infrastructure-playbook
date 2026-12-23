@@ -19,12 +19,16 @@ pipeline {
         stages {
                 stage('setup') {
                         steps {
-                                sh '''
-                                python3 -m venv venv
-                                . venv/bin/activate
-                                python -m pip install -r requirements.txt
-                                ansible-galaxy install -r requirements.yaml --force
-                                '''
+                                // The downloads from GitHub and galaxy.ansible.com fail now and
+                                // then (TLS timeouts, resets): try again, up to 3 times.
+                                retry(3) {
+                                        sh '''
+                                        python3 -m venv venv
+                                        . venv/bin/activate
+                                        python -m pip install -r requirements.txt
+                                        ansible-galaxy install -r requirements.yaml --force
+                                        '''
+                                }
                         }
                 }
                 stage('telegraf') {

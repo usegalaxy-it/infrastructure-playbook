@@ -6539,7 +6539,7 @@
         "multi": false,
         "name": "host",
         "options": [],
-        "query": "SHOW TAG VALUES WITH KEY = \"host\"",
+        "query": "SHOW TAG VALUES WITH KEY = \"host\" WHERE \"host\" =~ /.+/",
         "refresh": 1,
         "regex": "",
         "skipUrlSync": false,

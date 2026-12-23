@@ -22,7 +22,7 @@ telegraf_influxdb_host: "{{ influxdb.url }}"
 telegraf_agent_package_state: latest
 
 # Measurements sent to the "status" database instead of "galaxy"
-_telegraf_status_measurements: ["http_response", "net_response", "systemd_units"]
+_telegraf_status_measurements: ["http_response", "net_response", "systemd_units", "x509_cert"]
 
 # Statistics kept over months, in the retention policy stats_longterm_retention of
 # the "galaxy" database (created by influxdb.yml). Everything else in "galaxy"
@@ -38,6 +38,8 @@ _telegraf_longterm_measurements:
   - cluster.queue            # HTCondor jobs per state
   - htcondor_node            # per node: CPUs, memory, jobs
   - disk-usage               # datasets per object store (gxadmin iserver disk-usage)
+  - galaxy_users             # users with running/queued/new jobs, registered users
+  - galaxy_active_ips        # distinct IPs with Galaxy open / any request (nginx log)
 
 telegraf_agent_output:
   - type: influxdb
@@ -134,6 +136,26 @@ telegraf_service_checks:
       - address = "{{ hostvars[groups['htcondor_cm'][0]].ansible_host }}:9618"
     tags:
       - service = "htcondor"
+
+# Certificates (x509_cert, Certificates dashboard and alert): also from the Galaxy VM.
+# The list of certificates is per environment, telegraf_cert_targets in
+# inventories/<env>/group_vars/usegalaxy_it.yml: service (name shown in the dashboard and the
+# alert), source (tcp://<internal address>:<port> or a file) and, for a connection, name (the
+# public name asked for, SNI). Over a connection Telegraf reads the certificate the service
+# really serves, as a browser would: a certificate renewed on disk but not reloaded still
+# shows the old date. Every 10 minutes.
+# Below, one x509_cert input per certificate is built from that list (each connection needs
+# its own server_name): {% set %} and update() fill a dict, as a for loop of tasks would.
+telegraf_cert_checks: >-
+  {%- set checks = {} -%}
+  {%- for t in telegraf_cert_targets | default([]) -%}
+  {%- set _ = checks.update({'check_cert_' ~ (t.service | regex_replace('[^A-Za-z0-9]+', '_')): {
+      'plugin': 'x509_cert',
+      'config': ['sources = ["' ~ t.source ~ '"]', 'interval = "10m"']
+                + (['server_name = "' ~ t.name ~ '"'] if t.name is defined else []),
+      'tags': ['service = "' ~ t.service ~ '"']}}) -%}
+  {%- endfor -%}
+  {{ checks }}
 
 # Galaxy over HTTP: from the Grafana VM (inventories/<env>/group_vars/grafana.yml), so
 # that another machine looks at it (from the Galaxy VM it would hit its own nginx).

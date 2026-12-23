@@ -1,0 +1,59 @@
+// Certificates in dev (certificates.yml): renews the ones signed by the internal CA that
+// expire within 60 days, then checks every certificate on the VMs and fails, with the
+// mail below, if one expires within 14 days. Every night at 04:00.
+pipeline {
+        agent { label "usegalaxyit_dev" }
+        triggers {
+                cron('H 4 * * *')
+        }
+        options {
+                disableConcurrentBuilds()
+                ansiColor('xterm')
+        }
+        environment {
+                VAULT_PASS = credentials('SN06_VAULT_PASS')
+                ANSIBLE_FORCE_COLOR = '1'
+        }
+        stages {
+                stage('setup') {
+                        steps {
+                                // The downloads from GitHub and galaxy.ansible.com fail now and
+                                // then (TLS timeouts, resets): try again, up to 3 times.
+                                retry(3) {
+                                        sh '''
+                                        python3 -m venv venv
+                                        . venv/bin/activate
+                                        python -m pip install -r requirements.txt
+                                        ansible-galaxy install -r requirements.yaml --force
+                                        '''
+                                }
+                        }
+                }
+                stage('certificates') {
+                        steps {
+                                sh '''
+                                . venv/bin/activate
+                                # The CA key from the vault goes in the workspace, not in the home of the
+                                # agent: it is shredded at the end (post) and no other job shares it.
+                                ansible-playbook -i inventories/dev --vault-password-file "$VAULT_PASS" \
+                                        -e internal_ca_dir="$WORKSPACE/internal-ca" certificates.yml
+                                '''
+                        }
+                }
+        }
+        post {
+                failure {
+                        emailext (
+                        subject: '$DEFAULT_SUBJECT',
+                        body: '$DEFAULT_CONTENT',
+                        to: "andrea.falconetti@unimi.it",
+                        attachLog: true
+                        )
+                }
+                always {
+                        // The CA private key must not stay on the agent (cleanWs deletes, shred overwrites)
+                        sh 'if [ -f "$WORKSPACE/internal-ca/ca.key" ]; then shred -u "$WORKSPACE/internal-ca/ca.key"; fi'
+                        cleanWs()
+                }
+        }
+}

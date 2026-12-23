@@ -230,9 +230,12 @@ _grafana_telegram_receiver:
     disable_web_page_preview: true
     # Go template from files/grafana/alerting/telegram.tmpl; !unsafe: not Jinja
     message: !unsafe '{{ template "usit.telegram.message" . }}'
+# Go template from files/grafana/alerting/telegram.tmpl; !unsafe: not Jinja
+_grafana_email_subject: !unsafe '[usegalaxy.it dev] {{ template "usit.email.subject" . }}'
 _grafana_email_receivers: >-
   {{ [{'uid': 'email-dev', 'type': 'email',
-      'settings': {'addresses': grafana_alert_emails | join(';'), 'singleEmail': true}}]
+      'settings': {'addresses': grafana_alert_emails | join(';'), 'singleEmail': true,
+                   'subject': _grafana_email_subject}}]
      if grafana_alert_emails | length > 0 else [] }}
 grafana_orgs_internal_alerting:
   contactPoints:
