@@ -5,14 +5,15 @@
 # these, in order (failover), then DIRECT. A network that is not listed stays on DIRECT.
 # List a network only when port 3128 of the proxies is open to it
 # (cvmfs_squid_firewall_networks in cvmfslocalproxies.yml).
-# Addresses from the (encrypted) inventory: ansible_host is the HTCondor network address.
+# Addresses from the (encrypted) inventory: ansible_host is the address of each proxy on the
+# HTCondor network, squid_ip_usegalaxy the one on the usegalaxy network.
 usegalaxy_it_cvmfs_squid_proxies:
   10.10.10.0/24:  # HTCondor
     - "http://{{ hostvars['vm-squid-01'].ansible_host }}:3128"
     - "http://{{ hostvars['vm-squid-02'].ansible_host }}:3128"
-  # 10.10.9.0/24:  # usegalaxy (web, Celery): addresses of the proxies on this network
-  #   - "http://{{ hostvars['vm-squid-01'].squid_ip_usegalaxy }}:3128"
-  #   - "http://{{ hostvars['vm-squid-02'].squid_ip_usegalaxy }}:3128"
+  10.10.9.0/24:  # usegalaxy (web, Celery)
+    - "http://{{ hostvars['vm-squid-01'].squid_ip_usegalaxy }}:3128"
+    - "http://{{ hostvars['vm-squid-02'].squid_ip_usegalaxy }}:3128"
 
 # CVMFS_HTTP_PROXY written by galaxyproject.cvmfs in default.local: the entry above for the
 # client's network (same /24, from its facts), then DIRECT.

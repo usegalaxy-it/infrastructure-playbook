@@ -37,8 +37,8 @@ cvmfs_localproxy_cache_mem: 4096  # MB, VMs have 32 GB
 # both interfaces (public and private) are in the "public" zone, so the port
 # would be reachable from the Internet too. Keep the role's firewall tasks off
 # and open 3128 with rich rules limited to these source networks (post_tasks
-# in cvmfs.yml). HTCondor network only for now; add the usegalaxy network
-# when its clients move to the proxies.
+# in cvmfs.yml): HTCondor and usegalaxy (web, Celery) networks.
 cvmfs_manage_firewall: false
 cvmfs_squid_firewall_networks:
-  - 10.10.10.0/24
+  - 10.10.10.0/24  # HTCondor
+  - 10.10.9.0/24   # usegalaxy (web, Celery)
