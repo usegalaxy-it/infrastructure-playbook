@@ -126,7 +126,9 @@
     - usegalaxy-eu.autoupdates  # keep all of our packages up to date
     #- usegalaxy-eu.autofs
     - usegalaxy-eu.ansible-htcondor-grycap
-    - role: usegalaxy_it.cvmfs_clients  # galaxyproject.cvmfs + our Stratum 1 first + reload
+    - role: galaxyproject.cvmfs
+      tags: cvmfs
+    - role: usegalaxy_it.cvmfs_clients  # our Stratum 1 first + reload
       tags: cvmfs
     - ssh_hardening
 
