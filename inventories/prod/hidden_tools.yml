@@ -36,6 +36,7 @@ usegalaxy_it_hidden_tool_patterns:
   - toolshed.g2.bx.psu.edu/repos/imgteam/libcarna_render/libcarna_render/.*  # not installed
   - toolshed.g2.bx.psu.edu/repos/iuc/biapy/biapy/.*  # 3 installed
   - toolshed.g2.bx.psu.edu/repos/iuc/colabfold_alphafold/colabfold_alphafold/.*  # 1 installed
+  - toolshed.g2.bx.psu.edu/repos/iuc/colabfold_msa/colabfold_msa/.*  # CPU, but its only use is the input of colabfold_alphafold (GPU, hidden)
   - toolshed.g2.bx.psu.edu/repos/iuc/diffdock/diffdock/.*  # 1 installed
 
 # Exact tool ids (with version), compared as text.
