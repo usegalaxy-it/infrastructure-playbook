@@ -1,0 +1,77 @@
+---
+# Tools hidden from the tool panel and the tool search of usegalaxy.it (prod). They stay
+# installed and run by id, so workflows (IWC) that use them keep working. Applied by the
+# toolbox filter templates/galaxy/config/usegalaxy_it_filters.py.j2 (tool_filters in
+# inventories/prod/group_vars/all/gxconfig.yml). Included by usegalaxy_it_prod.yml.
+#
+# Decided 23/12/2026: GPU tools are hidden (no GPU nodes); tools hidden on usegalaxy.eu are
+# uninstalled (usegalaxy-it-tools, excluded_revisions.yaml), except those used by IWC
+# workflows or in a repository revision shared with visible tools, which are hidden here.
+
+# Regular expressions on the tool id (the whole id must match): all versions of a tool.
+usegalaxy_it_hidden_tool_patterns:
+  # GPU tools: no GPU nodes on usegalaxy.it (list of usegalaxy.eu TPV GPU tools), all versions
+  - toolshed.g2.bx.psu.edu/repos/bgruening/3dtrees_detailview/3dtrees_detailview/.*  # 3 installed
+  - toolshed.g2.bx.psu.edu/repos/bgruening/3dtrees_forestmamba/3dtrees_forestmamba/.*  # 1 installed
+  - toolshed.g2.bx.psu.edu/repos/bgruening/3dtrees_segmentanytree/3dtrees_segmentanytree/.*  # 3 installed
+  - toolshed.g2.bx.psu.edu/repos/bgruening/3dtrees_segmentanytreev2/3dtrees_segmentanytreev2/.*  # not installed
+  - toolshed.g2.bx.psu.edu/repos/bgruening/black_forest_labs_flux/black_forest_labs_flux/.*  # 3 installed
+  - toolshed.g2.bx.psu.edu/repos/bgruening/dna_foundation_models/dna_foundation_models/.*  # 1 installed
+  - toolshed.g2.bx.psu.edu/repos/bgruening/flexynesis/flexynesis/.*  # 4 installed
+  - toolshed.g2.bx.psu.edu/repos/bgruening/instagraal/instagraal/.*  # 2 installed
+  - toolshed.g2.bx.psu.edu/repos/bgruening/keras_train_and_eval/keras_train_and_eval/.*  # 4 installed
+  - toolshed.g2.bx.psu.edu/repos/bgruening/openduck_run_smd/openduck_run_smd/.*  # not installed
+  - toolshed.g2.bx.psu.edu/repos/bgruening/parabricks_fq2bam/parabricks_fq2bam/.*  # 3 installed
+  - toolshed.g2.bx.psu.edu/repos/bgruening/tabicl/tabicl/.*  # 1 installed
+  - toolshed.g2.bx.psu.edu/repos/bgruening/tabpfn/tabpfn/.*  # 3 installed
+  - toolshed.g2.bx.psu.edu/repos/bgruening/whisperx/whisperx/.*  # 1 installed
+  - toolshed.g2.bx.psu.edu/repos/bgruening/xchem_pose_scoring/xchem_pose_scoring/.*  # not installed
+  - toolshed.g2.bx.psu.edu/repos/bgruening/xchem_transfs_scoring/xchem_transfs_scoring/.*  # not installed
+  - toolshed.g2.bx.psu.edu/repos/bgruening/yolo_training/yolo_training/.*  # 4 installed
+  - toolshed.g2.bx.psu.edu/repos/chemteam/gmx_sim/gmx_sim/.*  # not installed
+  - toolshed.g2.bx.psu.edu/repos/ecology/sam3_semantic_segmentation/sam3_semantic_segmentation/.*  # 4 installed
+  - toolshed.g2.bx.psu.edu/repos/ecology/wildlife_megadetector_huggingface/wildlife_megadetector_huggingface/.*  # 4 installed
+  - toolshed.g2.bx.psu.edu/repos/galaxy-australia/alphafold2/alphafold/.*  # not installed
+  - toolshed.g2.bx.psu.edu/repos/genouest/helixer/helixer/.*  # 3 installed
+  - toolshed.g2.bx.psu.edu/repos/imgteam/libcarna_render/libcarna_render/.*  # not installed
+  - toolshed.g2.bx.psu.edu/repos/iuc/biapy/biapy/.*  # 3 installed
+  - toolshed.g2.bx.psu.edu/repos/iuc/colabfold_alphafold/colabfold_alphafold/.*  # 1 installed
+  - toolshed.g2.bx.psu.edu/repos/iuc/diffdock/diffdock/.*  # 1 installed
+
+# Exact tool ids (with version), compared as text.
+usegalaxy_it_hidden_tool_ids:
+  # Hidden on usegalaxy.eu, kept installed: used by IWC workflows, or in a repository revision
+  # shared with visible tools (it cannot be uninstalled alone)
+  # artbio/concatenate_multiple_datasets 5b1b635232ed: IWC
+  - toolshed.g2.bx.psu.edu/repos/artbio/concatenate_multiple_datasets/cat_multi_datasets/1.4.3  # IWC
+  # bgruening/chemical_data_sources c2055dd1927b: revision shared with visible tools
+  - toolshed.g2.bx.psu.edu/repos/bgruening/chemical_data_sources/ctb_pubchem_download_as_smiles/1.0.0
+  - toolshed.g2.bx.psu.edu/repos/bgruening/chemical_data_sources/jmoleditor/1.0.0
+  # bgruening/mgnify_seqprep 76ea9d4604bc: IWC
+  - toolshed.g2.bx.psu.edu/repos/bgruening/mgnify_seqprep/mgnify_seqprep/1.2+galaxy0  # IWC
+  # bgruening/openbabel b52872a1755a: revision shared with visible tools
+  - toolshed.g2.bx.psu.edu/repos/bgruening/openbabel/ctb_change_title/0.0.1
+  - toolshed.g2.bx.psu.edu/repos/bgruening/openbabel/ctb_compound_convert/0.1
+  - toolshed.g2.bx.psu.edu/repos/bgruening/openbabel/ctb_filter/1.0
+  - toolshed.g2.bx.psu.edu/repos/bgruening/openbabel/ctb_ob_addh/1.0
+  - toolshed.g2.bx.psu.edu/repos/bgruening/openbabel/ctb_ob_genProp/1.0
+  - toolshed.g2.bx.psu.edu/repos/bgruening/openbabel/ctb_ob_svg_depiction/1.0.0
+  - toolshed.g2.bx.psu.edu/repos/bgruening/openbabel/ctb_obgrep/0.1
+  - toolshed.g2.bx.psu.edu/repos/bgruening/openbabel/ctb_remDuplicates/1.0
+  - toolshed.g2.bx.psu.edu/repos/bgruening/openbabel/ctb_remSmall/1.0
+  - toolshed.g2.bx.psu.edu/repos/bgruening/openbabel/ctb_remove_protonation_state/0.1
+  # devteam/picard ab1f60c26526: revision shared with visible tools
+  - toolshed.g2.bx.psu.edu/repos/devteam/picard/PicardGCBiasMetrics/1.56.0
+  - toolshed.g2.bx.psu.edu/repos/devteam/picard/PicardHsMetrics/1.56.0
+  - toolshed.g2.bx.psu.edu/repos/devteam/picard/rgPicardMarkDups/1.56.0
+  # galaxyp/msconvert dd4ba10d0c45: revision shared with visible tools
+  - toolshed.g2.bx.psu.edu/repos/galaxyp/msconvert/msconvert_nix/3.0.0
+  - toolshed.g2.bx.psu.edu/repos/galaxyp/msconvert/msconvert_raw/0.3.0
+  - toolshed.g2.bx.psu.edu/repos/galaxyp/msconvert/msconvert_win/3.0.0
+  # iuc/circos 31a35811dda6: revision shared with visible tools
+  - toolshed.g2.bx.psu.edu/repos/iuc/circos/circos/0.69.8+galaxy9
+  # nilesh/rseqc f242ee103277: revision shared with visible tools
+  - toolshed.g2.bx.psu.edu/repos/nilesh/rseqc/rseqc_RPKM_count/2.4galaxy1
+  # peterjc/tmhmm_and_signalp 7de64c8b258d: revision shared with visible tools
+  - toolshed.g2.bx.psu.edu/repos/peterjc/tmhmm_and_signalp/signalp3/0.0.12
+  - toolshed.g2.bx.psu.edu/repos/peterjc/tmhmm_and_signalp/wolf_psort/0.0.6
