@@ -8,6 +8,31 @@
   changed_when: false
   check_mode: false
 
+# Site squid proxies (group cvmfslocalproxies): use those that are on this client's network
+# and whose port 3128 is open to it (cvmfs_squid_firewall_networks of the proxies), in
+# name order, then DIRECT. Addresses come from the (encrypted) inventory: ansible_host and,
+# for a second network, usegalaxy_it_squid_extra_addresses of each proxy. No proxy on the
+# client's network: cvmfs_http_proxies stays as it is (role default: DIRECT).
+- name: Pick the site squid proxies for this client
+  vars:
+    _squids: "{{ groups['cvmfslocalproxies'] | default([]) | sort }}"
+    _my_prefixes: "{{ ansible_facts.all_ipv4_addresses | default([]) | map('regex_replace', '^((\\d+\\.){3}).*$', '\\1') | list }}"
+    _candidates: >-
+      {%- set out = [] -%}
+      {%- for h in _squids -%}
+      {%-   set open = hostvars[h].cvmfs_squid_firewall_networks | default([]) | map('regex_replace', '^((\d+\.){3}).*$', '\\1') | list -%}
+      {%-   for a in [hostvars[h].ansible_host | default('')] + hostvars[h].usegalaxy_it_squid_extra_addresses | default([]) -%}
+      {%-     set p = a | regex_replace('^((\d+\.){3}).*$', '\\1') -%}
+      {%-     if p in _my_prefixes and p in open -%}{%- set _ = out.append('http://' ~ a ~ ':3128') -%}{%- endif -%}
+      {%-   endfor -%}
+      {%- endfor -%}
+      {{ out }}
+  ansible.builtin.set_fact:
+    cvmfs_http_proxies: "{{ _candidates + ['DIRECT'] }}"
+  when:
+    - usegalaxy_it_cvmfs_use_squids | bool
+    - _candidates | length > 0
+
 # Imported (not included) so that the tags of this role apply to its tasks too
 - name: CVMFS client (galaxyproject.cvmfs)
   ansible.builtin.import_role:

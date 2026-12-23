@@ -20,3 +20,7 @@ usegalaxy_it_cvmfs_public_stratum1:
   - http://cvmfs1-iu0.galaxyproject.org/cvmfs/@fqrn@
   - http://cvmfs1-tacc0.galaxyproject.org/cvmfs/@fqrn@
   - http://cvmfs1-mel0.gvl.org.au/cvmfs/@fqrn@
+
+# Use the site squid proxies (group cvmfslocalproxies) reachable from the client's network,
+# see tasks/main.yml. False: CVMFS_HTTP_PROXY from cvmfs_http_proxies as set in the group_vars.
+usegalaxy_it_cvmfs_use_squids: true
