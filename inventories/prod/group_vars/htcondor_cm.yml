@@ -37,3 +37,10 @@ cvmfs_params:
 
 # Stats: InfluxDB on this network (same VM as 10.10.9.24, see group_vars/all/telegraf.yml)
 telegraf_influxdb_host: 10.10.10.26
+
+# Site squid proxies on the HTCondor network: squid-01, then squid-02, DIRECT only if both are down.
+# Addresses from ansible_host in the (encrypted) inventory.
+cvmfs_http_proxies:
+  - "http://{{ hostvars['vm-squid-01'].ansible_host }}:3128"
+  - "http://{{ hostvars['vm-squid-02'].ansible_host }}:3128"
+  - DIRECT
