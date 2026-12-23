@@ -23,9 +23,22 @@ usegalaxy_it_cvmfs_replicas:
   - sandbox.galaxyproject.org             # ~0.05 TB
   - usegalaxy.galaxyproject.org           # almost empty (last publish 10/2024)
 
+# Stratum 0 hosts to snapshot from over https. Over http, cvmfs0-psu1 (main, test)
+# served some objects truncated and the snapshot failed; over https they are
+# complete (23/12/2026). The role writes CVMFS_STRATUM0 in server.conf at every
+# run, so the scheme must be set here (stratum0_url_scheme), not by hand.
+# cvmfs-stratum0.galaxyproject.eu (singularity) has no https.
+usegalaxy_it_cvmfs_https_stratum0:
+  - cvmfs0-psu1.galaxyproject.org
+
 cvmfs_repositories: >-
-  {{ (galaxy_cvmfs_repositories + [galaxy_cvmfs_config_repo.repository | combine({'key_dir': '/etc/cvmfs/keys/galaxyproject.org'})])
-     | selectattr('repository', 'in', usegalaxy_it_cvmfs_replicas) | list }}
+  {%- set _repos = [] -%}
+  {%- for r in galaxy_cvmfs_repositories + [galaxy_cvmfs_config_repo.repository | combine({'key_dir': '/etc/cvmfs/keys/galaxyproject.org'})]
+        if r.repository in usegalaxy_it_cvmfs_replicas -%}
+    {%- set _ = _repos.append(r | combine({'stratum0_url_scheme': 'https'})
+                              if r.stratum0 | default('') in usegalaxy_it_cvmfs_https_stratum0 else r) -%}
+  {%- endfor -%}
+  {{ _repos }}
 
 # `cvmfs_server add-replica` reads <key_dir>/<repository>.pub. The role ships
 # per-repository keys only for data, idc and main (and cvmfs-config in
