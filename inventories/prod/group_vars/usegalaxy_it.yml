@@ -159,13 +159,6 @@ nginx_conf_ssl_certificate_key: /etc/ssl/user/privkey-nginx.pem
 # CVMFS
 cvmfs_role: client
 galaxy_cvmfs_repos_enabled: config-repo
-# Not our Stratum 1 first here (yet): from this network the public address of the Stratum 1
-# is reached through 192.168.8.1, where 9000-byte packets are dropped without ICMP
-# "fragmentation needed" (path MTU black hole): small replies arrive, large objects never do
-# (23/12 on the Celery node: singularity catalog 282 MB, 0 B/s in 120 s; 2.2 s with a 1500 MTU
-# route; same route assumed for the web node, not checked). Keep the
-# public Stratum 1 servers until the network is fixed or this network uses the squid proxies.
-usegalaxy_it_cvmfs_local_replicas: []
 
 # Sort the Stratum 1 servers of the config repo by distance (written to /etc/cvmfs/default.local)
 cvmfs_params:
