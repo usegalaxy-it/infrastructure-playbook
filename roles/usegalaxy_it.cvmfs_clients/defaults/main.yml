@@ -21,6 +21,15 @@ usegalaxy_it_cvmfs_public_stratum1:
   - http://cvmfs1-tacc0.galaxyproject.org/cvmfs/@fqrn@
   - http://cvmfs1-mel0.gvl.org.au/cvmfs/@fqrn@
 
-# Use the site squid proxies (group cvmfslocalproxies) reachable from the client's network,
-# see tasks/main.yml. False: CVMFS_HTTP_PROXY from cvmfs_http_proxies as set in the group_vars.
-usegalaxy_it_cvmfs_use_squids: true
+# Site squid proxies (group cvmfslocalproxies) for each client network: CVMFS_HTTP_PROXY is
+# these, in order (failover), then DIRECT. A network that is not listed stays on DIRECT.
+# List a network only when port 3128 of the proxies is open to it
+# (cvmfs_squid_firewall_networks in inventories/prod/group_vars/cvmfslocalproxies.yml).
+# Addresses from the (encrypted) inventory: ansible_host is the HTCondor network address.
+usegalaxy_it_cvmfs_squid_proxies:
+  10.10.10.0/24:  # HTCondor
+    - "http://{{ hostvars['vm-squid-01'].ansible_host }}:3128"
+    - "http://{{ hostvars['vm-squid-02'].ansible_host }}:3128"
+  # 10.10.9.0/24:  # usegalaxy (web, Celery): addresses of the proxies on this network
+  #   - "http://{{ hostvars['vm-squid-01'].squid_ip_usegalaxy }}:3128"
+  #   - "http://{{ hostvars['vm-squid-02'].squid_ip_usegalaxy }}:3128"
