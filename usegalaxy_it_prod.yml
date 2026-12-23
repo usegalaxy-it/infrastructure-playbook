@@ -21,6 +21,7 @@
     # - group_vars/custom-sites.yml      # Subdomains are listed here
     # - group_vars/gxconfig.yml          # The base galaxy configuration, now in groupvars all
     - group_vars/toolbox.yml           # User controlled toolbox
+    - inventories/prod/hidden_tools.yml  # Tools hidden from the tool panel (toolbox filter)
     - group_vars/galaxy_user_ids.yml   # Change galaxy id and group id
    # - group_vars/mountpoints.yml ### Not needed after split inventories
     - "{{ db_secrets_file }}"    # DB URL + some postgres stuff
