@@ -134,7 +134,7 @@ Galaxy keeps a row in `galaxy_session` for every visit, anonymous ones included
 never removes it. `gxadmin galaxy cleanup` does not touch this table either.
 
 The role `pdg.galaxy_session_cleanup` (TODO-049), taken from usegalaxy.be with
-the author's permission (see its README in `usegalaxyit_roles/`), runs every night at
+the author's permission (see its README in `roles/pdg.galaxy_session_cleanup/`), runs every night at
 03:15:
 
 - it deletes the sessions not used for `galaxy_session_cleanup_anonymous_days`
