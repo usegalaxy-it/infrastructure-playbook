@@ -143,7 +143,3 @@ roles:
   - name: geerlingguy.redis
     src: https://github.com/geerlingguy/ansible-role-redis
     version: 1.8.0
-  - name: usegalaxy-it.postgres_replication
-    src: https://github.com/usegalaxy-it/usegalaxy-it.postgres-replication
-  - name: usegalaxy-it.postgres_backup
-    src: https://github.com/usegalaxy-it/usegalaxy-it.postgres-backup
