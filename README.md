@@ -38,10 +38,11 @@ python3 -m venv master_env/
 . master_env/bin/activate
 pip install wheel ansible-core==2.11.3
 ```
-3. Install the ansible roles that are not tracked in this repository
+3. Install the roles and collections that are not tracked in this repository (all from GitHub; `--no-deps` because
+   every dependency is listed in `requirements.yaml`)
 
 ```
-ansible-galaxy install -r requirements.yml
+ansible-galaxy install -r requirements.yaml --force --no-deps
 ```
 
 ## Infrastructure-playbook

@@ -1,0 +1,8 @@
+---
+- name: Configure backups on DB VM
+  ansible.builtin.include_tasks: "database.yml"
+  when: backup_role == 'database'
+
+- name: Configure cleanup on backup VM
+  ansible.builtin.include_tasks: "backup.yml"
+  when: backup_role == 'backup'

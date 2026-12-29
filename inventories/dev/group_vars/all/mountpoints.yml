@@ -1,8 +1,6 @@
 ### LEGACY PART - DO NOT REMOVE
 
 # Autofs volumes
-autofs_service.install: True
-autofs_service.enable: True
 nfs_kernel_tuning: True
 autofs_mount_points:
   - data

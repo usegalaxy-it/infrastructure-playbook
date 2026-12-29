@@ -39,11 +39,11 @@ in the repo and what is needed to move it from dev (CINECA, OpenStack) to prod
 |---|---|
 | `trust_ca.yml` | Writes the internal CA from the vault to the machine running Ansible and installs it in the trust store of every host. Restarts Telegraf where it is already running. |
 | `trust_internal_ca.yml` | Task file included by the other playbooks: the same thing on a single host. Works on RHEL and on Debian/Ubuntu. |
-| `roles_dev/internal_tls/` | Role that signs a service certificate with the internal CA. `tasks/ca.yml` only prepares the CA (from the vault, or a new one to bootstrap an environment). |
+| `usegalaxyit_roles/internal_tls/` | Role that signs a service certificate with the internal CA. `tasks/ca.yml` only prepares the CA (from the vault, or a new one to bootstrap an environment). |
 | `influxdb.yml` | InfluxDB VM: data disk, Docker, nginx, InfluxDB container, hardening. Its `post_tasks` set the permissions of the Grafana InfluxDB users. |
 | `telegraf.yml` | Telegraf on the VMs of the `telegraf` inventory group. |
-| `grafana.yml` | Grafana VM: PostgreSQL, nginx, Grafana, hardening. Its `post_tasks` run `roles_dev/grafana_orgs`. |
-| `roles_dev/grafana_orgs/` | Grafana organizations: renames org 1 to the public org name, creates the internal org, provisions its datasources and dashboards. |
+| `grafana.yml` | Grafana VM: PostgreSQL, nginx, Grafana, hardening. Its `post_tasks` run `usegalaxyit_roles/grafana_orgs`. |
+| `usegalaxyit_roles/grafana_orgs/` | Grafana organizations: renames org 1 to the public org name, creates the internal org, provisions its datasources and dashboards. |
 | `files/grafana/dashboards/` | Dashboards of the public org (provisioned by the `grafana.grafana` role). |
 | `files/grafana/dashboards-internal/` | Dashboards of the internal org (provisioned by `grafana_orgs`). |
 
@@ -173,7 +173,7 @@ Create the CA once, without `internal_ca_vault_required`, e.g. with
 writing it in clear text:
 
 ```bash
-{ echo "# Internal CA of the <env> environment (roles_dev/internal_tls/tasks/ca.yml)"
+{ echo "# Internal CA of the <env> environment (usegalaxyit_roles/internal_tls/tasks/ca.yml)"
   echo "internal_ca_cert: |"; sed 's/^/  /' <internal_ca_dir>/ca.crt
   echo "internal_ca_key: |";  sed 's/^/  /' <internal_ca_dir>/ca.key
 } | ansible-vault encrypt --output inventories/<env>/group_vars/all/internal_ca.yml -
@@ -272,7 +272,7 @@ only what the panels show. Folder permissions hide dashboards and alert rules,
 not data: what must not be public goes in the internal org, on a database the
 public user cannot read.
 
-`roles_dev/grafana_orgs` does the org work after the `grafana.grafana` role:
+`usegalaxyit_roles/grafana_orgs` does the org work after the `grafana.grafana` role:
 
 - renames org 1 to `grafana_public_org` (a new Grafana only has `Main Org.`;
   anonymous access needs an org with the name in `auth.anonymous.org_name`);

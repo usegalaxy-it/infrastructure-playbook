@@ -1,49 +1,71 @@
 ---
 collections:
   - name: community.general
+    source: https://github.com/ansible-collections/community.general.git
     version: 8.2.0
-    source: https://galaxy.ansible.com
+    type: git
   - name: amazon.aws
+    source: https://github.com/ansible-collections/amazon.aws.git
     version: 1.5.0
-    source: https://galaxy.ansible.com
-    type: galaxy
+    type: git
   - name: community.docker
+    source: https://github.com/ansible-collections/community.docker.git
     version: 3.12.1
-    source: https://galaxy.ansible.com
-    type: galaxy
+    type: git
   - name: grafana.grafana
+    source: https://github.com/grafana/grafana-ansible-collection.git
     version: 6.2.0
+    type: git
   - name: ansible.posix
     source: https://github.com/ansible-collections/ansible.posix.git
     version: 1.5.4
     type: git
   - name: community.rabbitmq
+    source: https://github.com/ansible-collections/community.rabbitmq.git
     version: 1.1.0
-    source: https://galaxy.ansible.com
-    type: galaxy
+    type: git
   - name: devsec.hardening
+    source: https://github.com/dev-sec/ansible-collection-hardening.git
     version: 10.3.1
-    source: https://galaxy.ansible.com
-    type: galaxy
+    type: git
   - name: usegalaxy_eu.handy
+    source: https://github.com/usegalaxy-eu/ansible-collection-handy.git
     version: 3.3.0
-    source: https://galaxy.ansible.com
+    type: git
   - name: community.crypto
+    source: https://github.com/ansible-collections/community.crypto.git
     version: 2.26.5
+    type: git
   - name: community.postgresql
-    version: ">=2.0.0"
+    source: https://github.com/ansible-collections/community.postgresql.git
+    version: 5.1.5
+    type: git
   - name: ansible.windows
+    source: https://github.com/ansible-collections/ansible.windows.git
     version: 3.9.2
+    type: git
+  # Dependencies of the collections above, listed here so that nothing comes from Ansible Galaxy
+  # (install with --no-deps): community.grafana for grafana.grafana,
+  # community.library_inventory_filtering_v1 for community.general and community.docker,
+  # ansible.mysql for devsec.hardening
+  - name: community.grafana
+    source: https://github.com/ansible-collections/community.grafana.git
+    version: 2.3.0
+    type: git
+  - name: community.library_inventory_filtering_v1
+    source: https://github.com/ansible-collections/community.library_inventory_filtering.git
+    version: 1.1.5
+    type: git
+  - name: ansible.mysql
+    source: https://github.com/ansible-collections/ansible.mysql.git
+    version: 5.2.1
+    type: git
 
 roles:
-  - name: dev-sec.os-hardening
-    version: 4.2.0
   - name: dev-sec.ssh-hardening
+    src: https://github.com/dev-sec/ansible-ssh-hardening
     version: 9.7.0
-  - name: devops.tomcat7
-    version: 1.0.0
   - name: dj-wasabi.telegraf
-    # retrieve from GitHub, version 0.14.2 is not available on Ansible Galaxy
     src: https://github.com/dj-wasabi/ansible-telegraf
     version: 0.15.0
   - name: galaxyproject.galaxy
@@ -53,31 +75,32 @@ roles:
     src: https://github.com/galaxyproject/ansible-cvmfs
     # main after 0.5.2: adds idc.galaxyproject.org, main.galaxyproject.org stratum0 moved to cvmfs0-psu1 (#81)
     version: 9403c4772e5d4b91520d1a0fb9e16a86b5d78d68
-  #- name: galaxyproject.proftpd
-  #  version: 0.3.2
-  #- name: usegalaxy_eu.ansible_nginx_upload_module
-  #  version: 1.0.0
-  - name: usegalaxy-eu.nginx
-    src: https://github.com/usegalaxy-eu/ansible-nginx
-    version: master
   - name: galaxyproject.nginx
+    src: https://github.com/galaxyproject/ansible-nginx
     version: 0.7.1
   - name: galaxyproject.postgresql
+    src: https://github.com/galaxyproject/ansible-postgresql
     version: 1.1.8
   - name: galaxyproject.postgresql_objects
+    src: https://github.com/galaxyproject/ansible-postgresql-objects
     version: 1.2.1
   - name: geerlingguy.docker
+    src: https://github.com/geerlingguy/ansible-role-docker
     version: 6.1.0
   - name: geerlingguy.java
+    src: https://github.com/geerlingguy/ansible-role-java
     version: 2.5.0
   - name: geerlingguy.jenkins
+    src: https://github.com/geerlingguy/ansible-role-jenkins
     version: 5.3.0
   - name: geerlingguy.repo-epel
+    src: https://github.com/geerlingguy/ansible-role-repo-epel
     version: 3.1.0
   - name: influxdata.chrony
     src: https://github.com/usegalaxy-eu/ansible-chrony
     version: 0.1.1
   - name: galaxyproject.gxadmin
+    src: https://github.com/galaxyproject/ansible-gxadmin
     version: 0.0.13
   - name: usegalaxy-eu.certbot
     src: https://github.com/usegalaxy-eu/ansible-certbot
@@ -87,47 +110,36 @@ roles:
   - name: usegalaxy-eu.galaxy-systemd # used only by dev deployment
     src: https://github.com/usegalaxy-eu/ansible-galaxy-systemd
     version: 2.4.0
-  - name: galaxyproject.tiaas2
-    src: https://github.com/usegalaxy-eu/ansible-tiaas2
-    version: 2.1.3
   - name: usegalaxy-eu.autoupdates
     src: https://github.com/usegalaxy-eu/ansible-autoupdates
     version: 0.0.1
   - name: usegalaxy-eu.ansible-htcondor-grycap
     src: https://github.com/usegalaxy-eu/ansible-htcondor-grycap.git
     version: fe15ce1569e93a9d1030350c42d1af79e8c3e905
-  - name: usegalaxy-eu.update-hosts
-    src: https://github.com/usegalaxy-eu/ansible-update-hosts
-    version: 0.4.0
   - name: usegalaxy_eu.gie_proxy
     src: https://github.com/usegalaxy-eu/ansible-gie-proxy
     version: 0.2.0
   - name: usegalaxy-eu.autofs
     src: https://github.com/usegalaxy-eu/ansible-autofs
     version: 1.3.0
-  - name: usegalaxy_eu.fs_maintenance
-    version: 0.1.0
-    src: https://github.com/usegalaxy-eu/ansible-fs-maintenance
   - name: galaxyproject.tusd
+    src: https://github.com/galaxyproject/ansible-role-tusd
     version: 0.0.1
   - name: usegalaxy_eu.rabbitmqserver
+    src: https://github.com/usegalaxy-eu/ansible-rabbitmq
     version: 1.4.5
   - name: usegalaxy_eu.influxdbserver
+    src: https://github.com/usegalaxy-eu/ansible-influxdb-container
     version: 2.0.0
   - name: usegalaxy_eu.flower
+    src: https://github.com/usegalaxy-eu/flower-ansible-role
     version: 2.2.0
-  - name: paprikant.beacon
-    src: https://github.com/Paprikant/ansible-role-beacon
-  - name: paprikant.beacon-importer
-    src: https://github.com/Paprikant/ansible-role-beacon_importer
   - name: galaxyproject.miniconda
     src: https://github.com/galaxyproject/ansible-miniconda.git
     version: 0.3.4
   - name: usegalaxy_eu.tpv_auto_lint
+    src: https://github.com/usegalaxy-eu/ansible-tpv-lint
     version: 0.4.8
   - name: geerlingguy.redis
+    src: https://github.com/geerlingguy/ansible-role-redis
     version: 1.8.0
-  - name: usegalaxy-it.postgres_replication
-    src: https://github.com/usegalaxy-it/usegalaxy-it.postgres-replication
-  - name: usegalaxy-it.postgres_backup
-    src: https://github.com/usegalaxy-it/usegalaxy-it.postgres-backup

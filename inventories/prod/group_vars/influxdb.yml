@@ -83,10 +83,7 @@ internal_tls_restart_containers: [influxdb_server] # restarts container after ce
 nginx_conf_ssl_certificate: /etc/ssl/certs/fullchain.pem
 nginx_conf_ssl_certificate_key: /etc/ssl/user/privkey-nginx.pem
 
-firewall_public_services:
-  - http
-  - https
-  - influxdb # must be created in playbook
+# Services opened in firewalld by influxdb.yml (prod only: firewalld is not running in dev)
 firewall_internal_services:
   - http
   - https
