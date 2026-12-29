@@ -68,19 +68,6 @@ os_dependencies:
   - sqlite-devel
   - wget
 
-yum_exclude_repos:
-  - condor*
-  - npm*
-
-all_yum_repositories:
-  - name: galaxy_gpel
-    description: Galaxy Packages for Enterprise Linux $releasever - $basearch
-    baseurl: https://depot.galaxyproject.org/yum/el/$releasever/$basearch/
-    enabled: true
-    gpgcheck: false
-    retries: 1
-    timeout: 10
-
 # Galaxy monitoring
 monitor_condor: true
 monitor_condor_split_util: true
@@ -89,7 +76,6 @@ monitor_condor_inventory_url: "file:///etc/condor-expected-hosts"
 # Certbot
 certbot_virtualenv_package_name: python3-virtualenv
 certbot_virtualenv_command: "python3.13 -m venv"
-#certbot_dns_provider:
 certbot_auth_method: --webroot
 certbot_domains:
   -  "{{ galaxy_public_hostname }}"
@@ -181,7 +167,6 @@ galaxy_venv_handler_dir: '{{ galaxy_server_path }}/venv'
 
 # HTCondor
 htcondor_version: 24.x
-htcondor_channel: current
 htcondor_daemons:
   - MASTER
   - NEGOTIATOR
@@ -219,14 +204,6 @@ galaxy_slurp_influx_pass: "{{ influxdb.node.password }}"
 galaxy_slurp_influx_user: "{{ influxdb.node.username }}"
 galaxy_slurp_influx_url: "{{ influxdb.url }}"
 
-# GRT
-galaxy_grt_exporter: galaxy
-galaxy_grt_uploader: galaxy
-
-# Influx Notifier
-gxadmin_influx_task_notifier: true
-gxadmin_influx_task_notifier_db: notifications
-
 # postgres_pass defined in secret_group_vars/all.yml
 gxadmin_commit: main
 gxadmin_dir: /opt/gxadmin
@@ -247,7 +224,6 @@ galaxy_manage_cleanup: true
 galaxy_group:
   name: galaxy
   gid: 1000
-galaxy_system_group: galaxy
 galaxy_log_dir: "/var/log/galaxy"
 galaxy_layout: root-dir
 galaxy_separate_privileges: true
@@ -275,9 +251,7 @@ handy_users:
 galaxy_config_perms: 0644
 
 galaxy_root: /opt/galaxy
-galaxy_handler_count: "{{ galaxy_systemd_handlers }}"
 galaxy_workflow_scheduler_count: "{{ galaxy_systemd_workflow_schedulers }}"
-galaxy_home_dir: /opt/galaxy
 galaxy_mutable_config_dir: "{{ galaxy_root }}/mutable-config"
 galaxy_mutable_data_dir: "{{ galaxy_root }}/mutable-data"
 galaxy_shed_tools_dir: "{{ galaxy_root }}/shed_tools"
@@ -289,13 +263,10 @@ galaxy_server_dir: "{{ galaxy_root }}/server"
 galaxy_config_dir: "{{ galaxy_root }}/config"
 galaxy_job_working_directory: "{{ galaxy_config['galaxy']['job_working_directory'] }}"
 galaxy_pulsar_app_conf: "{{ galaxy_config_dir }}/pulsar_app.yml"
-# ucsc_build_sites:
 
 galaxy_venv_dir: "{{ galaxy_root }}/venv"
 galaxy_virtualenv_command: /usr/bin/python3.13 -m venv
-#galaxy_virtualenv_python: "python3.13"
 galaxy_nonrepro_tools: "{{ galaxy_root }}/custom-tools"
-galaxy_nonrepro_commit: master
 
 # Custom override
 # Our galaxy_tool_dependency_dir is on NFS, and permissions are set in such a
@@ -322,13 +293,11 @@ galaxy_dirs:
   - "{{ galaxy_share_path }}/datasets"        # files01 (store_by id)
   - "{{ galaxy_share_path }}/datasets_uuid"   # files02 (store_by uuid)
 
-galaxy_instance_hostname: "{{ inventory_hostname }}"
 galaxy_config_style: yaml
 
 galaxy_repo: "https://github.com/usegalaxy-it/galaxy.git" # moved to "it" just for pinning tensorflow to 2.20.0.
 galaxy_commit_id: "release_26.1_europe_tf"
 galaxy_force_checkout: true # discard any modified files
-#galaxy_admin_email_from: 'noreply@usegalaxy.eu'
 
 galaxy_singularity_images_cvmfs_path: "/cvmfs/singularity.galaxyproject.org/all/"
 

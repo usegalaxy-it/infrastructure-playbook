@@ -9,7 +9,6 @@ jenkins_repo_key_url: https://pkg.jenkins.io/debian-stable/jenkins.io-2026.key
 jenkins_package_state: latest
 java_packages:
   - openjdk-21-jdk
-jenkins_admin_token: "{{ jenkins_admin_token_secret }}"
 
 # runSetupWizard=false is default.
 # The DirectoryBrowserSupport.CSP override (embedding Galaxy in workflow test pages) was dropped:
