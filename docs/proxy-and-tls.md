@@ -115,7 +115,7 @@ certificate for it. Internal traffic uses a small CA managed with Ansible.
 
 #### The `internal_tls` role
 
-`roles_dev/internal_tls/` generates the key **on the VM** (it never leaves the
+`usegalaxyit_roles/internal_tls/` generates the key **on the VM** (it never leaves the
 machine), has it signed by the CA on the machine running Ansible and installs the files
 **in the same paths certbot used**:
 

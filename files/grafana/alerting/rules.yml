@@ -1,4 +1,4 @@
-# Alert rules of the internal Grafana org, provisioned by roles_dev/grafana_orgs (orgId added there).
+# Alert rules of the internal Grafana org, provisioned by usegalaxyit_roles/grafana_orgs (orgId added there).
 # Contact points and the notification policy are in inventories/<env>/group_vars/grafana.yml.
 # 'services' was exported from the Grafana UI (11/12/2026); 'storage' goes with the Storage dashboard.
 groups:

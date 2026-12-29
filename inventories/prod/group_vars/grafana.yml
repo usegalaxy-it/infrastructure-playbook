@@ -216,7 +216,7 @@ grafana_internal_datasources:
     jsonData: {dbName: galaxy_stats, httpMode: GET}
     secureJsonData: {password: "{{ influxdb.grafana_internal.password }}"}
 
-# Alerting of the internal org (roles_dev/grafana_orgs): rules in files/grafana/alerting/rules.yml,
+# Alerting of the internal org (usegalaxyit_roles/grafana_orgs): rules in files/grafana/alerting/rules.yml,
 # notifications to Telegram (bot token and chat id in the stats secrets file) and, when
 # grafana_secrets.alert_emails (vault, list) is not empty, by email to those addresses.
 grafana_alert_emails: "{{ grafana_secrets.alert_emails | default([]) }}"

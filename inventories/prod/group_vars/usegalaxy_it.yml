@@ -461,7 +461,7 @@ fsm_tus_uploads_days: 7
 fsm_jwd_enable: false
 fsm_jwd_days: 31
 
-# Galaxy session cleanup (pdg.galaxy_session_cleanup, copied from usegalaxy.be into roles_dev,
+# Galaxy session cleanup (pdg.galaxy_session_cleanup, copied from usegalaxy.be into usegalaxyit_roles,
 # TODO-049): every night deletes sessions unused for N days (anonymous and logged-in; a user's newest
 # session is kept) and replaces the IP address of sessions older than N days with "redacted".
 # Dry run on the Galaxy VM: sudo -u galaxy DRY_RUN=1 /usr/local/bin/galaxy-session-cleanup
