@@ -27,7 +27,7 @@ pipeline {
                                         python3 -m venv venv
                                         . venv/bin/activate
                                         python -m pip install -r requirements.txt
-                                        ansible-galaxy install -r requirements.yaml --force
+                                        ansible-galaxy install -r requirements.yaml --force --no-deps
                                         '''
                                 }
                         }
