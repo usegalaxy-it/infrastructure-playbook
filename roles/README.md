@@ -1,13 +1,20 @@
 # Roles
 
-Two kinds of roles live here (`roles_path = roles:roles_dev` in `ansible.cfg`):
+Roles live in two folders (`roles_path = roles:usegalaxyit_roles` in `ansible.cfg`):
 
-- **Roles from `requirements.yaml`**, installed on the control node and by Jenkins with
-  `ansible-galaxy install -r requirements.yaml --force --no-deps`. They are not committed: `roles/` is in
-  `.gitignore`, and the pinned version in `requirements.yaml` is the one that runs.
-- **Local roles**, committed here because they cannot be installed from Ansible Galaxy or GitHub
-  (most were copied from the usegalaxy.eu playbook). Since `roles/` is ignored, add a new one
-  with `git add -f roles/<name>`; roles written by us go in `roles_dev/`.
+- **`usegalaxyit_roles/`**: the roles written for usegalaxy.it (for example `internal_tls`,
+  `grafana_orgs`, `usegalaxy_it.keycloak`, `usegalaxy-it.postgres_replication`). A new role of
+  ours goes here.
+- **`roles/`**, which holds two kinds of roles:
+  - **roles from `requirements.yaml`**, installed on the control node and by Jenkins with
+    `ansible-galaxy install -r requirements.yaml --force --no-deps`. They are not committed: `roles/` is in
+    `.gitignore`, and the pinned version in `requirements.yaml` is the one that runs;
+  - **local roles written by others**, committed here because they cannot be installed from
+    GitHub (most were copied from the usegalaxy.eu playbook; `pdg.galaxy_session_cleanup` from
+    usegalaxy.be). Since `roles/` is ignored, add a new one with `git add -f roles/<name>`.
+
+`usegalaxy-it.galaxy-systemd` stays in its own repository and is installed from
+`requirements.yaml`: it is a fork of the usegalaxy.eu role, to be realigned with it.
 
 After pulling a change to `requirements.yaml`:
 
