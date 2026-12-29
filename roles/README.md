@@ -3,7 +3,7 @@
 Two kinds of roles live here (`roles_path = roles:roles_dev` in `ansible.cfg`):
 
 - **Roles from `requirements.yaml`**, installed on the control node and by Jenkins with
-  `ansible-galaxy install -r requirements.yaml --force`. They are not committed: `roles/` is in
+  `ansible-galaxy install -r requirements.yaml --force --no-deps`. They are not committed: `roles/` is in
   `.gitignore`, and the pinned version in `requirements.yaml` is the one that runs.
 - **Local roles**, committed here because they cannot be installed from Ansible Galaxy or GitHub
   (most were copied from the usegalaxy.eu playbook). Since `roles/` is ignored, add a new one
@@ -11,7 +11,7 @@ Two kinds of roles live here (`roles_path = roles:roles_dev` in `ansible.cfg`):
 
 After pulling a change to `requirements.yaml`:
 
-    ansible-galaxy install -r requirements.yaml --force
+    ansible-galaxy install -r requirements.yaml --force --no-deps
 
 ## Local roles not used by any playbook, kept on purpose
 

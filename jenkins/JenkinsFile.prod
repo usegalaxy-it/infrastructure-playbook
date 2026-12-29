@@ -17,7 +17,8 @@ pipeline {
                                 python3 --version
                                 python -m pip install -r requirements.txt
                                 # --force: roles vendored in roles/ are replaced by the versions pinned in requirements.yaml
-                                ansible-galaxy install -r requirements.yaml --force
+                                # --no-deps: every dependency is listed in requirements.yaml, nothing comes from Ansible Galaxy
+                                ansible-galaxy install -r requirements.yaml --force --no-deps
                                 ansible-playbook -i inventories/prod --vault-password-file "$VAULT_PASS" usegalaxy_it_prod.yml
                                 '''
                         }
