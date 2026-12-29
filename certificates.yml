@@ -1,0 +1,81 @@
+---
+# Certificates, every night from Jenkins (jenkins/Jenkinsfile.certs.<env>):
+#
+# 1. Renew the certificates signed by the internal CA (Grafana, InfluxDB, RabbitMQ in
+#    dev) that expire within internal_tls_renew_days (60). Only the controller has the
+#    CA key, so they cannot renew themselves on the VMs as certbot does.
+# 2. Check every certificate on the VMs, internal CA and Let's Encrypt: the play
+#    fails, and Jenkins sends the log, if one expires within certificates_warn_days (14).
+#    Let's Encrypt certificates are renewed by certbot on each VM from 30 days before:
+#    one still there at 14 days means the renewal has been failing for two weeks
+#    (on that VM: <certbot> renew --dry-run, with the certbot of root's crontab: some
+#    VMs have it in a virtualenv, e.g. /opt/certbot/bin/certbot).
+#
+#   ansible-playbook -i inventories/<env> certificates.yml
+#   ansible-playbook -i inventories/<env> certificates.yml --tags check   # only the check
+
+- name: Certificates | renew the ones signed by the internal CA
+  hosts: grafana:influxdb:rabbitmq
+  become: true
+  gather_facts: false
+  tags: renew
+  tasks:
+    - name: Internal TLS certificate of this host
+      ansible.builtin.include_role:
+        name: internal_tls
+      when: nginx_ssl_role | default('') == 'internal_tls'
+
+- name: Certificates | check the expiry dates
+  hosts: usegalaxy_it:rabbitmq:keycloak:revproxy:grafana:influxdb
+  become: true
+  gather_facts: false
+  tags: check
+  vars:
+    certificates_warn_days: 14
+  tasks:
+    - name: Is certbot on this host?
+      ansible.builtin.stat:
+        path: /etc/letsencrypt/live
+      register: certificates_le_dir
+
+    - name: Let's Encrypt certificates on this host
+      when: certificates_le_dir.stat.isdir | default(false)
+      ansible.builtin.find:
+        paths: /etc/letsencrypt/live
+        patterns: cert.pem
+        recurse: true
+        follow: true
+        file_type: any
+      register: certificates_le
+
+    - name: Certificates installed in /etc/ssl/certs (internal CA, or copied by certbot)
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - /etc/ssl/certs/cert.pem
+        - /etc/ssl/certs/internal-ca.pem
+      register: certificates_ssl
+
+    - name: Expiry of each certificate
+      ansible.builtin.shell: |
+        end=$(openssl x509 -enddate -noout -in "{{ item }}" | cut -d= -f2)
+        if openssl x509 -checkend {{ certificates_warn_days * 86400 }} -noout -in "{{ item }}" > /dev/null; then
+          echo "ok        $end  {{ item }}"
+        else
+          echo "EXPIRING  $end  {{ item }}"
+        fi
+      loop: >-
+        {{ (certificates_le.files | default([]) | map(attribute='path') | list)
+           + (certificates_ssl.results | selectattr('stat.exists') | map(attribute='item') | list) }}
+      register: certificates_expiry
+      changed_when: false
+      check_mode: false
+
+    - name: No certificate expires within certificates_warn_days
+      ansible.builtin.assert:
+        that: certificates_expiring | length == 0
+        fail_msg: "{{ certificates_expiring }}"
+        success_msg: "{{ certificates_expiry.results | map(attribute='stdout') | list }}"
+      vars:
+        certificates_expiring: >-
+          {{ certificates_expiry.results | map(attribute='stdout') | select('match', '^EXPIRING') | list }}

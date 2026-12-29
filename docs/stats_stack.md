@@ -486,6 +486,11 @@ prod control node.
    anyone can query the whole datasource, so nothing that must stay internal).
    Raw InfluxQL with `$timeFilter`. A stat panel showing the last value also needs
    `AND time > now() - 5m`, or it keeps showing an old value when the data stops.
+   A variable listing hosts: `SHOW TAG VALUES WITH KEY = "host" WHERE "host" =~ /.+/`.
+   The WHERE that matches every host is on purpose: without a WHERE, InfluxDB reads
+   the list of tag values of its index, which keeps the values of dropped series
+   (old host names after `DROP SERIES`); with it, only hosts that still have series.
+   Filter by name with a pattern that matches dev and prod (exec nodes: `/condor-exec/`).
 5. **Save it in the repo.** Dashboard settings → JSON Model, copy it to
    `files/grafana/dashboards/` (public) or `files/grafana/dashboards-internal/`
    (internal). Not "Export for sharing externally": it replaces the datasource

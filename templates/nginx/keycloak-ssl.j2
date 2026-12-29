@@ -1,16 +1,4 @@
-server {
-    listen 80;
-    server_name {{ dns_name }};
-
-    location /.well-known/acme-challenge/ {
-        root /var/www/certbot;
-    }
-
-    location / {
-        return 301 https://$host$request_uri;
-    }
-}
-
+# No server on port 80: the container publishes only 443 (see compose.yml.j2)
 server {
     listen 443 ssl default_server;
     listen [::]:9443 ssl default_server;

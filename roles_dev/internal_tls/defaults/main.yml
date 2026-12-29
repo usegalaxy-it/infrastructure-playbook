@@ -7,3 +7,9 @@ internal_tls_restart_containers: []
 # restarted. E.g. RabbitMQ:
 #   {rabbit_hole: "rabbitmqctl eval 'ssl:clear_pem_cache().'"}
 internal_tls_reload_containers: {}
+
+# Re-sign the certificate when the installed one expires within this many days
+# (it is valid 730 days). Only the controller has the CA key, so the renewal runs
+# with the playbooks: certificates.yml every night from Jenkins, or any playbook
+# that includes this role.
+internal_tls_renew_days: 60

@@ -5,8 +5,9 @@
 every 3 seconds (the EU definition of active users), with two filters EU does not have:
 crawlers that run JavaScript (user agent with bot/crawler/spider) are left out, and so are
 IPs with fewer than MIN_CALLS calls (a page open for less than about 15 seconds).
-"any": IPs with any request, bots included.
-Only the two counts leave this script: no IP is stored. Users behind one NAT count once.
+"any": IPs with any request, bots included; "humans": IPs with at least one request
+from a user agent that is not a crawler; "bots": IPs with at least one crawler request.
+Only the counts leave this script: no IP is stored. Users behind one NAT count once.
 Undercounts for 10 minutes after the nightly log rotation (only the new file is read).
 """
 import os
@@ -38,7 +39,7 @@ def lines_backwards(path, block=65536):
 
 def main():
     cutoff = datetime.now(timezone.utc) - WINDOW
-    any_ips, poll_calls = set(), Counter()
+    any_ips, human_ips, bot_ips, poll_calls = set(), set(), set(), Counter()
     for raw in lines_backwards(LOG):
         line = raw.decode("utf-8", "replace")
         try:
@@ -49,14 +50,16 @@ def main():
         if when < cutoff:
             break
         ip = line.split(" ", 1)[0]
+        fields = line.split('"')
+        agent = fields[5] if len(fields) > 5 else ""
+        is_bot = bool(BOT.search(agent))
         any_ips.add(ip)
-        if POLL in line:
-            fields = line.split('"')
-            agent = fields[5] if len(fields) > 5 else ""
-            if not BOT.search(agent):
-                poll_calls[ip] += 1
+        (bot_ips if is_bot else human_ips).add(ip)
+        if POLL in line and not is_bot:
+            poll_calls[ip] += 1
     polling = sum(1 for calls in poll_calls.values() if calls >= MIN_CALLS)
-    print(f"galaxy_active_ips polling={polling}i,any={len(any_ips)}i")
+    print(f"galaxy_active_ips polling={polling}i,any={len(any_ips)}i,"
+          f"humans={len(human_ips)}i,bots={len(bot_ips)}i")
 
 
 main()

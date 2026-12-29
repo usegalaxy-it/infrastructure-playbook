@@ -58,13 +58,15 @@
           mode: "0600"
   roles:
     - geerlingguy.docker
+    # Standalone (from group_vars/all): port 80 is closed, certbot listens on it only
+    # while it renews. The post hook makes the nginx container load the new certificate
+    # ("|| true": on a new VM the container does not exist yet when the role first runs it).
     - role: usegalaxy-eu.certbot
       vars:
         certbot_install_method: virtualenv
         certbot_virtualenv_package_name: python3-virtualenv
-        certbot_auth_method: --webroot
         certbot_domains:
           - "{{ dns_name }}"
-        certbot_well_known_root: /srv/nginx/_well-known_root
+        certbot_post_renewal: docker exec nginx_proxy nginx -s reload || true
     - usegalaxy_it.keycloak
 

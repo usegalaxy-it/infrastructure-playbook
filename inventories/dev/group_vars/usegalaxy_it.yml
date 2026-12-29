@@ -608,10 +608,13 @@ telegraf_galaxy_inputs:
       - data_format = "influx"
       - interval = "1m"
       - timeout = "10s"
+  # node = short host name (ClassAd split(), before the first dot): the exec nodes' own
+  # FQDNs are wrong (e.g. vm-condor-exec-04.vm-condor-exec-05.htcondor.lan), and the short
+  # name is also the Telegraf host tag of the node
   htcondor_nodes:
     plugin: "exec"
     config:
-      - commands = [["/usr/bin/condor_status", "-constraint", "SlotType == \"Partitionable\"", "-af:t", "Machine", "GalaxyGroup", "TotalSlotCpus", "Cpus", "TotalSlotMemory", "Memory", "NumDynamicSlots"]]
+      - commands = [["/usr/bin/condor_status", "-constraint", "SlotType == \"Partitionable\"", "-af:t", "split(Machine, \".\")[0]", "GalaxyGroup", "TotalSlotCpus", "Cpus", "TotalSlotMemory", "Memory", "NumDynamicSlots"]]
       - data_format = "csv"
       - csv_delimiter = "\t"
       - csv_header_row_count = 0
@@ -632,8 +635,19 @@ telegraf_galaxy_inputs:
       - interval = "1m"
       - timeout = "10s"
 
-# Inputs of the Galaxy VM plus the checks of the internal services (group_vars/all/telegraf.yml)
-telegraf_plugins_extra: "{{ telegraf_galaxy_inputs | combine(telegraf_service_checks) }}"
+# Certificates read by Telegraf from this VM (telegraf_cert_checks in
+# group_vars/all/telegraf.yml builds one input per line): internal address, public name.
+telegraf_cert_targets:
+  # Let's Encrypt
+  - {service: "{{ galaxy_public_hostname }}", source: "tcp://127.0.0.1:443", name: "{{ galaxy_public_hostname }}"}
+  # Internal CA
+  - {service: grafana, source: "tcp://{{ hostvars[groups['grafana'][0]].ansible_host }}:443"}
+  - {service: influxdb, source: "tcp://{{ hostvars[groups['influxdb'][0]].ansible_host }}:8086"}
+  - {service: rabbitmq, source: "tcp://{{ hostvars[groups['rabbitmq'][0]].ansible_host }}:5671"}
+  - {service: internal-ca, source: /etc/pki/ca-trust/source/anchors/usegalaxy-internal-ca.crt}
+
+# Inputs of the Galaxy VM, checks of the internal services and certificates (group_vars/all/telegraf.yml)
+telegraf_plugins_extra: "{{ telegraf_galaxy_inputs | combine(telegraf_service_checks, telegraf_cert_checks) }}"
 
 # Environment for the gxadmin exec plugins: read-only PostgreSQL user
 # telegraf_db_user (created by database.yml, see group_vars/all/database.yml),

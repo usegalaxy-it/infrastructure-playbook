@@ -23,7 +23,7 @@
           "type": "influxdb",
           "uid": "P9B81C0353945995B"
         },
-        "query": "SHOW TAG VALUES FROM \"system\" WITH KEY = \"host\" WHERE \"host\" =~ /htcondor-exec/",
+        "query": "SHOW TAG VALUES FROM \"system\" WITH KEY = \"host\" WHERE \"host\" =~ /condor-exec/",
         "multi": true,
         "includeAll": true,
         "current": {
