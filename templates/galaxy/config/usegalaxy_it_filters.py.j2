@@ -1,0 +1,15 @@
+# {{ ansible_managed }}
+# Toolbox filter of usegalaxy.it: hides tools from the tool panel and the tool search.
+# Lists in inventories/prod/hidden_tools.yml. Hidden tools stay installed and run by id
+# (workflows). Enabled with tool_filters: usegalaxy_it_filters:hide_tools
+import re
+
+HIDDEN_IDS = frozenset({{ usegalaxy_it_hidden_tool_ids | default([]) | to_json }})
+HIDDEN_PATTERNS = [re.compile(p) for p in {{ usegalaxy_it_hidden_tool_patterns | default([]) | to_json }}]
+
+
+def hide_tools(context, tool):
+    """Return False for the tools to hide."""
+    if tool.id in HIDDEN_IDS:
+        return False
+    return not any(p.fullmatch(tool.id) for p in HIDDEN_PATTERNS)

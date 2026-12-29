@@ -69,4 +69,7 @@
     #  vars:
     #    telegraf_agent_hostname: "usegalaxy-celery"
     - usegalaxy_eu.flower
-    - galaxyproject.cvmfs
+    - role: galaxyproject.cvmfs
+      tags: cvmfs
+    - role: usegalaxy_it.cvmfs_clients  # our Stratum 1 first + reload
+      tags: cvmfs

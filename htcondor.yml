@@ -126,11 +126,10 @@
     - usegalaxy-eu.autoupdates  # keep all of our packages up to date
     #- usegalaxy-eu.autofs
     - usegalaxy-eu.ansible-htcondor-grycap
-    - galaxyproject.cvmfs
-    # Uncooment telegraf to use it with grafana
-    #- role: dj-wasabi.telegraf
-    #  vars:
-    #    telegraf_agent_hostname: "usegalaxy-htcondor-cm"
+    - role: galaxyproject.cvmfs
+      tags: cvmfs
+    - role: usegalaxy_it.cvmfs_clients  # our Stratum 1 first + reload
+      tags: cvmfs
     - ssh_hardening
 
   post_tasks:

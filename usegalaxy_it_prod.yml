@@ -19,6 +19,7 @@
   vars_files:
     # - group_vars/gxconfig.yml          # The base galaxy configuration, now in groupvars all
     - group_vars/toolbox.yml           # User controlled toolbox
+    - inventories/prod/hidden_tools.yml  # Tools hidden from the tool panel (toolbox filter)
     - group_vars/galaxy_user_ids.yml   # Change galaxy id and group id
    # - group_vars/mountpoints.yml ### Not needed after split inventories
     - "{{ db_secrets_file }}"    # DB URL + some postgres stuff
@@ -319,7 +320,10 @@
 
     ## Filesystem
     #- usegalaxy-eu.autofs # TODO fix this for using only nfs4 -> the fix is on infrastructure-playbook, more test needed.
-    - galaxyproject.cvmfs # Galaxy datasets 
+    - role: galaxyproject.cvmfs  # Galaxy datasets
+      tags: cvmfs
+    - role: usegalaxy_it.cvmfs_clients  # our Stratum 1 first + reload
+      tags: cvmfs
 
     # NOTE only for usegalaxy.eu
     ## Monitoring

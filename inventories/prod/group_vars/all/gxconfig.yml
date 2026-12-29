@@ -2574,6 +2574,8 @@ base_app_main: &BASE_APP_MAIN
   # (https://galaxyproject.org/user-defined-toolbox-filters/) that
   # admins may use to restrict the tools to display.
   #tool_filters: null
+  # Hide tools from the panel and the search (usegalaxy_it_filters.py.j2, inventories/prod/hidden_tools.yml)
+  tool_filters: usegalaxy_it_filters:hide_tools
 
   # Define toolbox filters
   # (https://galaxyproject.org/user-defined-toolbox-filters/) that

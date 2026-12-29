@@ -43,3 +43,12 @@
       changed_when: false
   roles:
     - galaxyproject.cvmfs
+  post_tasks:
+    - name: Open the squid port to the client networks
+      ansible.posix.firewalld:
+        zone: public
+        rich_rule: rule family=ipv4 source address={{ item }} port port=3128 protocol=tcp accept
+        permanent: true
+        immediate: true
+        state: enabled
+      loop: "{{ cvmfs_squid_firewall_networks }}"
