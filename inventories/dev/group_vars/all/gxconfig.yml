@@ -1807,7 +1807,7 @@ base_app_main: &BASE_APP_MAIN
 
   # Allow unregistered users to create new accounts (otherwise, they
   # will have to be created by an admin).
-  allow_user_creation: true ### DISABLE LOGIN for usegalaxy.it domain connection
+  allow_user_creation: false  # dev is reachable from the internet: accounts are created by an admin
 
   # Allow administrators to delete accounts.
   allow_user_deletion: true
